@@ -438,7 +438,7 @@ input[type=search]{background:var(--bg); border:1px solid var(--accent);}
 
 <script>
 "use strict";
-var APP_VERSION = "2026-11-29-1";
+var APP_VERSION = "2026-12-03-1";
 var KEY = "swgido.v1";
 
 /* ============ 날짜 ============ */
@@ -670,7 +670,7 @@ function parseRef(ref){
   var vs = (m[3]||"").replace(/\s/g,"").replace(/절/g,"");
   return {b:b, ch:Number(m[2]), vs:vs};
 }
-function bibleLink(ref){ var r=parseRef(ref); if(!r) return ""; return new URL("../bible-reading/",location.href).href+"#go="+r.b+"."+r.ch+(r.vs?"."+r.vs:"")+"&from=prayer"; }
+function bibleLink(ref){ var r=parseRef(ref); if(!r) return ""; var vs = r.v1 ? r.v1 + (r.v2 ? "-" + r.v2 : "") : (r.vs || ""); return new URL("../bible-reading/",location.href).href+"#go="+r.b+"."+r.ch+(vs?"."+vs:"")+"&from=prayer"; }
 function refHtml(ref){ if(!ref) return ""; var u=bibleLink(ref); return u ? '<a href="'+esc(u)+'" target="_blank" rel="noopener" class="chip" style="text-decoration:none">📖 '+esc(ref)+'</a>' : '<span class="chip">📖 '+esc(ref)+'</span>'; }
 
 /* 찬양 말씀 (구절 위치와 짧은 주제만 — 본문은 성경앱에서) */
