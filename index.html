@@ -438,7 +438,7 @@ input[type=search]{background:var(--bg); border:1px solid var(--accent);}
 
 <script>
 "use strict";
-var APP_VERSION = "2026-12-03-1";
+var APP_VERSION = "2026-12-04-1";
 var KEY = "swgido.v1";
 
 /* ============ 날짜 ============ */
@@ -2496,6 +2496,12 @@ function applyPlan(ym, rows){
 /* 앱에 넣어 둔 달마다의 본문표: 그 달 본문이 아직 하나도 없을 때만 넣는다 (직접 넣거나 고친 달은 그대로) */
 function seedQtPlan(){
   Object.keys(QT_SEED).forEach(function(ym){ if(!S.qtplan.some(function(p){ return p.date.slice(0,7)===ym; })) applyPlan(ym, parsePlanText(QT_SEED[ym])); });
+  /* 매달 새 본문표는 qtplan.json 한 파일로 올린다 (기도앱·성경읽기 앱이 함께 읽음) */
+  try{ fetch("./qtplan.json", {cache:"no-cache"}).then(function(r){ return r.ok ? r.json() : null; }).then(function(j){
+    if(!j) return; var n = 0;
+    Object.keys(j).forEach(function(ym){ if(/^\d{4}-\d{2}$/.test(ym) && !S.qtplan.some(function(p){ return p.date.slice(0,7)===ym; })) n += applyPlan(ym, parsePlanText(j[ym])); });
+    if(n){ save(); if(UI.tab==="today" || UI.tab==="words") render(); }
+  }).catch(function(){}); }catch(e){}
   if(S.settings.qtSeeded) return;
   /* OAT "경건의 시간"(매일 체크)을 묵상 노트에서 자동으로 ✓ 되게 */
   S.oat.forEach(function(g){ if(g.kind==="goal" && /경건/.test(g.title||"") && g.check && g.check.t==="daily") g.check = {t:"auto", src:"qt"}; });
