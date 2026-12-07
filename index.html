@@ -414,6 +414,16 @@ input[type=search]{background:var(--bg); border:1px solid var(--accent);}
 .btn.kk,.btn.kk:hover,.btn.kk:focus{background:#FEE500 !important; color:#191919 !important; border-color:#FEE500 !important; font-weight:800 !important; box-shadow:none;}
 .btn.kk:active{background:#F2D900 !important;}
 .btn.kk svg{color:#191919;}
+
+/* 그분과의 이야기 */
+.askbox{margin-top:14px; padding:12px 14px; border-radius:14px; border:1.5px dashed var(--line); cursor:pointer; min-height:48px; font-size:16px;}
+.askbox.on{border:1.5px solid var(--accent); background:var(--accentSoft);}
+.askline{display:flex; align-items:center; gap:8px; margin-top:8px; padding:8px 12px; border-radius:12px; background:var(--accentSoft); font-size:15.5px; cursor:pointer;}
+.tlist{border-top:1px solid var(--line);}
+.tl{display:flex; gap:12px; padding:11px 0; border-bottom:1px solid var(--line); cursor:pointer; align-items:flex-start;}
+.tl-d{flex:none; width:52px; font-size:13.5px; color:var(--muted); padding-top:2px;}
+.tl-b{flex:1; min-width:0; font-size:16px; line-height:1.5; word-break:break-all;}
+.tl-r{margin-top:6px; padding:8px 12px; border-radius:12px; background:var(--card2); font-size:15.5px;}
 </style>
 </head>
 <body>
@@ -438,7 +448,7 @@ input[type=search]{background:var(--bg); border:1px solid var(--accent);}
 
 <script>
 "use strict";
-var APP_VERSION = "2026-12-04-1";
+var APP_VERSION = "2026-12-08-1";
 var KEY = "swgido.v1";
 
 /* ============ 날짜 ============ */
@@ -485,7 +495,7 @@ function load(){
   var d = defaultState();
   S.settings = Object.assign({}, d.settings, S.settings||{});
   S.settings.tpl = Object.assign({}, d.settings.tpl, S.settings.tpl||{});
-  ["people","items","notes","groups","promises","oat","reviews","qt","qtplan"].forEach(function(k){ if(!Array.isArray(S[k])) S[k]=[]; });
+  ["people","items","notes","groups","promises","oat","reviews","qt","qtplan","talks"].forEach(function(k){ if(!Array.isArray(S[k])) S[k]=[]; });
   if(!S.logs) S.logs = {};
   if(!S.tomb) S.tomb = {};
   if(!S.ext || typeof S.ext!=='object') S.ext = {read:{}, mem:{}, bibleN:0, memN:0};
@@ -495,7 +505,7 @@ function load(){
 }
 /* ---- 고친 시각 기록 (기기 간 합치기용) ----
    저장할 때마다 이전 저장과 비교해 바뀐 기록에 mt(고친 시각)를 찍고, 사라진 기록은 tomb(지운 기록)에 남긴다. */
-var KINDS = ["groups","people","items","notes","promises","oat","reviews","qt","qtplan"];
+var KINDS = ["groups","people","items","notes","promises","oat","reviews","qt","qtplan","talks"];
 var LOCAL_SETTINGS = ["theme","short","lastBackup","sync","started"];
 var SNAP = null;
 function recJson(r){ var o={}; Object.keys(r).forEach(function(k){ if(k!=="mt") o[k]=r[k]; }); return JSON.stringify(o); }
@@ -584,7 +594,7 @@ function dedupeGroups(){
   S.groups = S.groups.filter(function(g){ return !drop[g.id]; });
   return true;
 }
-function sharedState(){ harvestExt(); var st={}; Object.keys(S.settings).forEach(function(k){ if(LOCAL_SETTINGS.indexOf(k)<0) st[k]=S.settings[k]; }); return {v:1, app:"swgido", groups:S.groups, people:S.people, items:S.items, notes:S.notes, promises:S.promises, oat:S.oat, reviews:S.reviews, qt:S.qt, qtplan:S.qtplan, ext:S.ext, logs:S.logs, tomb:S.tomb, settings:st}; }
+function sharedState(){ harvestExt(); var st={}; Object.keys(S.settings).forEach(function(k){ if(LOCAL_SETTINGS.indexOf(k)<0) st[k]=S.settings[k]; }); return {v:1, app:"swgido", groups:S.groups, people:S.people, items:S.items, notes:S.notes, promises:S.promises, oat:S.oat, reviews:S.reviews, qt:S.qt, qtplan:S.qtplan, talks:S.talks, ext:S.ext, logs:S.logs, tomb:S.tomb, settings:st}; }
 function log(d){ if(!S.logs[d]) S.logs[d] = {steps:{}, thanks:["","",""], prayed:[], praiseMemo:"", confess:""}; var L=S.logs[d]; if(!L.steps) L.steps={}; if(!L.thanks) L.thanks=["","",""]; if(!L.prayed) L.prayed=[]; return L; }
 
 /* ============ 조회 ============ */
@@ -930,7 +940,7 @@ function pcard(p, L, sp){
   var tel = p.phone ? 'href="tel:'+esc(p.phone.replace(/[^\d+]/g,""))+'" data-act="contacted" data-id="'+p.id+'"' : 'data-act="openPerson" data-id="'+p.id+'"';
   return '<div class="pcard '+(prayed?"prayed":"")+'"><div class="row"><span class="dot" style="background:'+gColor(p.groupId)+'"></span><span class="pn" data-act="openPerson" data-id="'+p.id+'">'+esc(p.name)+'</span>'+
     (p.groupId?'<span class="chip">'+esc(gName(p.groupId))+'</span>':'')+ptags.map(function(x){ return '<span class="chip warn">'+x+'</span>'; }).join("")+(stale?'<span class="chip warn">근황 묻기</span>':'')+'<span class="sp"></span>'+
-    '<a class="cbtn '+(p.phone?"":"off")+'" '+tel+' aria-label="전화">📞</a><button class="cbtn" data-act="msg" data-id="'+p.id+'" aria-label="메시지">💬</button></div>'+
+    '<a class="cbtn '+(p.phone?"":"off")+'" '+tel+' aria-label="전화">📞</a><button class="cbtn" data-act="msg" data-id="'+p.id+'" aria-label="메시지">💬</button></div>'+pcardTalkHtml(p)+
     (function(){ var og=oatGoalPeople(p.id); return og.length ? '<div class="tiny" style="margin-top:4px">'+og.map(function(x){ return '<div data-act="oatOpen" data-id="'+x.g.id+'" style="cursor:pointer">🎯 <span class="muted">'+esc(x.g.title)+'</span>'+(x.note?' · '+esc(x.note):'')+'</div>'; }).join("")+'</div>' : ''; })()+
     (its.length?'<ul class="items">'+its.map(function(it){ return itemLine(it, sp && sp.items[it.id]); }).join("")+'</ul>':'<div class="tiny muted" style="margin-top:4px">기도제목 없음 · <button class="linkbtn" data-act="quickAdd" data-pid="'+p.id+'">＋ 추가</button></div>')+
     (oatMore?'<div class="tiny muted" style="margin:2px 0 0 4px">OAT 기도제목 '+oatMore+'개는 다음 차례에 · <button class="linkbtn tiny" data-act="openPerson" data-id="'+p.id+'">전체 보기</button></div>':'')+
@@ -1146,9 +1156,10 @@ function personSheet(p){
       '<button class="pact" data-act="msg" data-id="'+p.id+'"><span>💬</span>문자·카톡</button>'+
       '<button class="pact" data-act="quickAdd" data-pid="'+p.id+'"><span>🙏</span>기도제목</button></div>'+
       (p.phone ? '<div class="tiny muted" style="text-align:center;margin-top:6px">'+esc(p.phone)+' · 최근 연락 '+(p.lastContact?fmtDate(p.lastContact):"없음")+'</div>' : '<div class="tiny muted" style="text-align:center;margin-top:6px">전화번호가 없습니다 — 아래 정보에서 넣어 주세요</div>');
+    h += askBoxHtml(p);
     h += '<h3>기도제목</h3>'+(its.length?'<div class="list">'+its.map(function(it){ return '<div class="li" data-act="openItem" data-id="'+it.id+'"><div style="flex:1"><div>'+(it.urgent&&it.status==="active"?'<span class="chip urgent">긴급</span> ':'')+esc(it.title)+'</div><div class="tiny muted">'+fmtDate(it.created)+' 등록'+(it.due?' · '+fmtDate(it.due):'')+' · 기도 '+(it.prayed||[]).length+'일</div></div>'+statusChip(it)+'</div>'; }).join("")+'</div>':'<div class="empty">아직 없습니다.</div>')+
       '<div class="actions"><button class="btn sm" data-act="quickAdd" data-pid="'+p.id+'">＋ 기도제목 추가</button></div>'+
-      '<h3>정보</h3>' + fields;
+      talkSectionHtml(p) + '<h3>정보</h3>' + fields;
   }
   h += '<div class="actions"><button class="btn primary" data-act="savePerson" data-id="'+(p.id||"")+'">저장</button>'+(isNew?'':'<button class="btn danger" data-act="delPerson" data-id="'+p.id+'">삭제</button>')+'</div>';
   openSheet(isNew?"사람 추가":p.name, h, function(){ $("#pName").focus && isNew && $("#pName").focus(); });
@@ -2243,7 +2254,7 @@ function reviewSheet(week){
   var ch = chars.length ? chars[wkIdx % chars.length] : null;
   h += '<h3>3. 성품 질문</h3><div class="small">'+(ch ? '이번 주 <b>'+esc(ch.title)+'</b> — 하나님께서 보여 주신 것은?'+(ch.ref?' <span class="tiny muted">('+esc(ch.ref)+')</span>':'') : '이번 주 주님을 기쁘시게 해 드린 순간은?')+'</div><textarea id="rvChar" style="margin-top:6px">'+esc((r.character||{})[ch?ch.id:"_"]||"")+'</textarea>';
   var ppl = []; goals.forEach(function(g){ (g.people||[]).forEach(function(x){ var key = x.pid || ("n:"+x.name); if(!ppl.some(function(q){ return q.key===key; })) ppl.push({key:key, name:x.pid&&person(x.pid)?person(x.pid).name:x.name, area:g.title}); }); });
-  if(ppl.length) h += '<h3>4. 사람 점검</h3>' + ppl.map(function(x){ return '<div class="row" style="margin:6px 0;flex-wrap:wrap"><span style="min-width:90px;font-weight:700">'+esc(x.name)+'</span>'+radio("rvP_"+x.key.replace(/[^\w가-힣]/g,"_"), [["met","만남"],["contact","연락"],["pray","기도만"]], r.people[x.key]||"")+'</div>'; }).join("");
+  if(ppl.length) h += '<h3>4. 사람 점검</h3>' + ppl.map(function(x){ return '<div class="row" style="margin:6px 0;flex-wrap:wrap"><span style="min-width:90px;font-weight:700">'+esc(x.name)+'</span>'+radio("rvP_"+x.key.replace(/[^\w가-힣]/g,"_"), [["met","만남"],["contact","연락"],["pray","기도만"]], r.people[x.key]||(function(){ var ts = S.talks.filter(function(t){ return t.pid===x.key && t.date>=from && t.date<=end; }); return ts.some(function(t){ return t.kind==="meet"; }) ? "met" : (ts.some(function(t){ return t.kind!=="note"; }) ? "contact" : ""); })())+'</div>'; }).join("");
   var prays = oatPrays(y).filter(function(x){ return x.status!=="answered"; });
   if(prays.length) h += '<h3>5. 장기기도제목 '+prays.length+'가지 — 함께 올려 드리기</h3><div class="card list" style="padding:4px 14px">'+prays.map(function(x, i){ return '<div class="li" data-act="oatOpen" data-id="'+x.id+'"><b>'+(i+1)+'.</b><div style="flex:1">'+esc(x.text)+'</div></div>'; }).join("")+'</div>';
   h += '<h3>6. 다음 주 집중 한 가지</h3><input type="text" id="rvFocus" value="'+esc(r.focus||"")+'" placeholder="다음 주 내내 개인 기도에 올라옵니다">'+
@@ -2695,7 +2706,7 @@ function searchResults(q){
   var h = "", total = 0, LIM = 30;
   var sec = function(title, rows){ if(!rows.length) return; total += rows.length; h += '<div class="srsec">'+title+' <span class="tiny muted">'+rows.length+'</span></div><div class="srlist">'+rows.slice(0,LIM).join("")+(rows.length>LIM?'<div class="tiny muted" style="padding:8px 0">… '+(rows.length-LIM)+'개 더 — 낱말을 더 붙여 찾아 보세요</div>':'')+'</div>'; };
   /* 1. 사람 + 그 사람의 기도 중인 제목 */
-  var ppl = S.people.filter(function(p){ return srHit(p.name, q) || srHit(p.memo, q) || srHit(p.phone, q); }).sort(function(a,b){ return a.name.localeCompare(b.name,"ko"); });
+  var ppl = S.people.filter(function(p){ return srHit(p.name, q) || srHit(p.memo, q) || srHit(p.phone, q) || srHit(p.ask, q); }).sort(function(a,b){ return a.name.localeCompare(b.name,"ko"); });
   var shownItems = {};
   sec("👤 사람", ppl.map(function(p){
     var g = group(p.groupId), its = S.items.filter(function(it){ return it.personId===p.id && (it.status==="active"||it.status==="waiting"); });
@@ -2717,6 +2728,8 @@ function searchResults(q){
   /* 5. 감사 */
   var th = []; Object.keys(S.logs).sort().reverse().forEach(function(d){ var L = S.logs[d]; (L.thanks||[]).concat(L.evening && L.evening.thanks ? [L.evening.thanks] : []).forEach(function(x){ if(x && srHit(x, q)) th.push('<div class="srrow"><div class="srmain" data-act="srThanks"><div class="tiny muted">'+fmtDate(d)+'</div><div>'+srMark(x, q, 70)+'</div></div></div>'); }); });
   sec("🌿 감사", th);
+  sec("💬 연락 기록", S.talks.filter(function(t){ return srHit((t.text||"")+" "+(t.reply?t.reply.text:""), q); }).sort(function(a,b){ return a.date<b.date?1:-1; })
+    .map(function(t){ var pp = person(t.pid), k = TALK_KIND[t.kind]||["",""]; return '<div class="srrow"><div class="srmain" data-act="talkOpen" data-id="'+t.id+'"><div class="tiny muted">'+fmtDate(t.date)+' · '+(pp?esc(pp.name):'')+' · '+k[0]+' '+k[1]+'</div><div>'+srMark((t.text||"")+(t.reply?" ↩ "+t.reply.text:""), q, 70)+'</div></div></div>'; }));
   /* 6. 약속 · 붙든 말씀 */
   sec("🤝 약속 · 붙든 말씀", S.promises.filter(function(x){ return srHit([x.ref,x.word,x.text,x.context,x.kairos].join(" "), q); })
     .map(function(x){ return '<div class="srrow"><div class="srmain" data-act="openPromise" data-id="'+x.id+'"><div class="tiny muted">'+PKIND[x.kind].name+(x.ref?' · '+esc(x.ref):'')+'</div><div>'+srMark(x.text||x.word, q, 70)+'</div></div></div>'; }));
@@ -3052,8 +3065,159 @@ function handleSharedInbox(j){
   if(!txt) return;
   var lab = parseLabeledContacts(txt);
   if(lab && lab.length === 1){ personSheet(null); fillPersonFromText(txt); return; }
-  quickSheet(undefined, "item", txt); toast("받은 글을 기도제목으로 넣습니다. 누구를 위한 것인지 고르세요");
+  if(S.people.length) shareChoiceSheet(txt);
+  else { quickSheet(undefined, "item", txt); toast("받은 글을 기도제목으로 넣습니다. 누구를 위한 것인지 고르세요"); }
 }
+
+
+/* ============ 그분과의 이야기 (연락·답장 기록) ============
+   S.talks: {id, pid, date, ts, kind, text, reply:{date,text}|null}
+     kind: call 전화 · sms 문자 · kakao 카톡 · copy 복사해 보냄 · meet 만남 · note 메모 · in 받은 메시지
+   사람(person)에 붙는 것: ask(다음에 물어볼 것), askDate
+   📞 💬 카톡을 누르면 저절로 남고, 답장은 붙여넣거나 카톡에서 "공유 → 쉬지 않는 기도"로 붙인다.
+   답장에서 바로 기도제목을 만들거나 기존 제목의 응답으로 기록하고, "다음에 물어볼 것"은 그분 차례에 중보 카드 맨 위에 뜬다. */
+var TALK_KIND = {call:["📞","전화"], sms:["💬","문자"], kakao:["💛","카톡"], copy:["📋","복사해 보냄"], meet:["🤝","만남"], note:["📝","메모"], "in":["↩","받은 메시지"]};
+function talksOf(pid){ return S.talks.filter(function(t){ return t.pid===pid; }).sort(function(a,b){ return (b.date+String(b.ts||0)) < (a.date+String(a.ts||0)) ? -1 : 1; }); }
+function talkById(id){ for(var i=0;i<S.talks.length;i++) if(S.talks[i].id===id) return S.talks[i]; return null; }
+function addTalk(pid, kind, text){
+  if(!pid || !person(pid)) return null;
+  var now = Date.now(), last = talksOf(pid)[0];
+  /* 같은 문구를 몇 분 안에 다시 보낸 것은 한 번으로 */
+  if(last && last.kind===kind && (last.text||"")===(text||"") && now - (last.ts||0) < 10*60*1000) return last;
+  var t = {id:uid(), pid:pid, date:today(), ts:now, kind:kind, text:String(text||"").trim(), reply:null};
+  S.talks.push(t); return t;
+}
+function lastOpenTalk(pid){ return talksOf(pid).filter(function(t){ return t.kind!=="in" && t.kind!=="note" && t.kind!=="meet" && !t.reply && diff(t.date, today()) <= 30; })[0] || null; }
+
+/* 사람 화면: 다음에 물어볼 것 + 이야기 */
+function askBoxHtml(p){
+  return '<div class="askbox'+(p.ask?' on':'')+'" data-act="askOpen" data-id="'+p.id+'">'+
+    (p.ask ? '<div class="tiny" style="color:var(--accent);font-weight:700">❓ 다음에 물어볼 것</div><div style="font-weight:600;margin-top:2px">'+esc(p.ask)+'</div>'
+           : '<span class="muted">❓ 다음에 물어볼 것 적기</span>')+'</div>';
+}
+function personTimeline(pid){
+  var rows = talksOf(pid).map(function(t){ return {date:t.date, ts:t.ts||0, kind:"talk", t:t}; });
+  S.items.filter(function(it){ return it.personId===pid; }).forEach(function(it){
+    rows.push({date:it.created, ts:0, kind:"item", it:it});
+    if((it.status==="answered"||it.status==="other") && it.answerDate) rows.push({date:it.answerDate, ts:1, kind:"ans", it:it});
+  });
+  return rows.sort(function(a,b){ return a.date===b.date ? (b.ts - a.ts) : (a.date < b.date ? 1 : -1); });
+}
+function talkRowHtml(r){
+  if(r.kind==="item") return '<div class="tl" data-act="openItem" data-id="'+r.it.id+'"><span class="tl-d">'+fmtDate(r.date)+'</span><div class="tl-b">🙏 <span class="muted">기도제목</span> '+esc(r.it.title)+'</div></div>';
+  if(r.kind==="ans") return '<div class="tl" data-act="openItem" data-id="'+r.it.id+'"><span class="tl-d">'+fmtDate(r.date)+'</span><div class="tl-b" style="color:var(--good)">🌿 응답 — '+esc(r.it.title)+(r.it.answerText?'<div class="small">'+esc(r.it.answerText)+'</div>':'')+'</div></div>';
+  var t = r.t, k = TALK_KIND[t.kind] || ["•",""];
+  return '<div class="tl" data-act="talkOpen" data-id="'+t.id+'"><span class="tl-d">'+fmtDate(t.date)+'</span><div class="tl-b">'+k[0]+' <span class="muted">'+k[1]+'</span>'+(t.text?' — '+esc(t.text):'')+
+    (t.reply ? '<div class="tl-r">↩ '+esc(t.reply.text)+(t.reply.date && t.reply.date!==t.date ? ' <span class="tiny muted">('+fmtDate(t.reply.date)+')</span>':'')+'</div>'
+             : (t.kind==="in"||t.kind==="note"||t.kind==="meet" ? '' : '<button class="linkbtn tiny" data-act="replyOpen" data-id="'+t.id+'">↩ 답장 적기</button>'))+'</div></div>';
+}
+function talkSectionHtml(p){
+  var rows = personTimeline(p.id), more = UI.talkMore===p.id ? rows.length : 12;
+  return '<h3>그분과의 이야기</h3><div class="actions" style="margin-top:0"><button class="btn sm" data-act="memoOpen" data-id="'+p.id+'">＋ 만남·통화 메모</button><button class="btn sm" data-act="inOpen" data-id="'+p.id+'">↩ 받은 메시지</button></div>'+
+    (rows.length ? '<div class="tlist">'+rows.slice(0, more).map(talkRowHtml).join("")+'</div>'+(rows.length > more ? '<button class="linkbtn" data-act="talkMore" data-id="'+p.id+'">지난 기록 '+(rows.length-more)+'개 더 보기</button>' : '')
+                 : '<div class="empty" style="padding:12px 0">📞 💬로 연락하면 여기에 저절로 쌓입니다.</div>');
+}
+/* 중보 카드: 물어볼 것 + 최근 연락 한 줄 */
+function pcardTalkHtml(p){
+  var h = "";
+  if(p.ask) h += '<div class="askline"><span style="flex:1" data-act="askOpen" data-id="'+p.id+'">❓ <b>물어볼 것</b> · '+esc(p.ask)+'</span><button class="linkbtn tiny" data-act="askDone" data-id="'+p.id+'">✓ 물어봄</button></div>';
+  var last = talksOf(p.id)[0];
+  if(last && diff(last.date, today()) <= 60){
+    var k = TALK_KIND[last.kind] || ["•",""];
+    h += '<div class="tiny muted" style="margin-top:4px;cursor:pointer" data-act="openPerson" data-id="'+p.id+'">'+fmtDate(last.date)+' '+k[0]+' '+k[1]+(last.reply ? ' · ↩ '+esc(last.reply.text.slice(0,36))+(last.reply.text.length>36?'…':'') : (last.text ? ' · '+esc(last.text.slice(0,30))+(last.text.length>30?'…':'') : ''))+'</div>';
+  }
+  return h;
+}
+
+/* 시트: 답장 적기 / 받은 메시지 / 만남 메모 / 물어볼 것 */
+function itemPickHtml(pid){
+  var its = S.items.filter(function(it){ return it.personId===pid && (it.status==="active"||it.status==="waiting"); });
+  return its.length ? '<select id="rItem" style="margin-top:6px">'+its.map(function(it){ return '<option value="'+it.id+'">'+esc(it.title)+'</option>'; }).join("")+'</select>' : '';
+}
+function replySheet(talk, pid, mode){
+  /* mode: "reply"(보낸 연락에 답장) · "in"(받은 메시지만) · "memo"(만남·통화 메모) */
+  var p = person(pid || (talk && talk.pid)); if(!p) return;
+  var isMemo = mode==="memo";
+  var h = (talk && mode==="reply" ? '<div class="note" style="margin-top:0"><div class="tiny muted">'+fmtDate(talk.date)+' '+(TALK_KIND[talk.kind]||["",""]).join(" ")+'</div>'+(talk.text?'<div class="small" style="margin-top:2px">'+esc(talk.text)+'</div>':'')+'</div>' : '')+
+    (isMemo ? '<label class="f">무엇을 했나요</label>'+radio("rKind", [["meet","🤝 만남"],["call","📞 통화"],["note","📝 메모"]], "meet") : '')+
+    '<label class="f">'+(isMemo ? '나눈 이야기' : '받은 답장 · 메시지')+'</label><textarea id="rText" style="min-height:120px" placeholder="'+(isMemo?'근황, 기도 부탁 받은 것':'카톡을 길게 눌러 복사 → 여기 붙여넣기')+'"></textarea>'+
+    (isMemo ? '' : '<div class="actions" style="margin-top:6px"><button class="btn sm" data-act="rPaste">📋 붙여넣기</button></div>')+
+    '<label class="f">❓ 다음에 물어볼 것 (선택 · 그분 차례에 중보 카드 맨 위에)</label><input type="text" id="rAsk" value="'+esc(p.ask||"")+'" placeholder="예: 면접 결과 물어보기">'+
+    '<label class="f">이 내용으로</label>'+radio("rDo", [["save","기록만"],["item","🙏 새 기도제목"]].concat(itemPickHtml(p.id) ? [["ans","🌿 응답으로"]] : []), "save")+
+    '<div id="rItemWrap" style="display:none">'+itemPickHtml(p.id)+'<div class="tiny muted">고른 기도제목이 "응답됨"이 되고, 이 글이 응답 내용으로 들어갑니다.</div></div>'+
+    '<div id="rNewWrap" style="display:none"><input type="text" id="rTitle" placeholder="기도제목 (비우면 글 앞부분)" style="margin-top:6px"><label class="f">날짜가 있으면 (면접·수술일 등)</label><input type="date" id="rDue"></div>'+
+    '<div class="actions"><button class="btn primary block" data-act="replySave" data-pid="'+p.id+'" data-talk="'+(talk?talk.id:"")+'" data-mode="'+mode+'">저장</button></div>';
+  openSheet((isMemo ? "만남·통화 메모 · " : "↩ 답장 · ")+p.name, h, function(){ var ta=$("#rText"); if(ta && !isMemo) setTimeout(function(){ try{ ta.focus(); }catch(e){} }, 150); });
+  RADIO_HOOK.rDo = function(v){ $("#rItemWrap").style.display = v==="ans" ? "" : "none"; $("#rNewWrap").style.display = v==="item" ? "" : "none"; };
+}
+function talkEditSheet(t){
+  var p = person(t.pid), k = TALK_KIND[t.kind] || ["",""];
+  var h = '<div class="tiny muted">'+fmtDate(t.date)+' · '+k[0]+' '+k[1]+(p?' · '+esc(p.name):'')+'</div>'+
+    '<label class="f">'+(t.kind==="in"?"받은 메시지":"보낸 내용 · 메모")+'</label><textarea id="tText">'+esc(t.text||"")+'</textarea>'+
+    (t.kind==="in"||t.kind==="note"||t.kind==="meet" ? '' : '<label class="f">받은 답장</label><textarea id="tReply" placeholder="(아직 없음)">'+esc(t.reply?t.reply.text:"")+'</textarea>')+
+    '<div class="actions"><button class="btn primary" data-act="talkSave" data-id="'+t.id+'">저장</button>'+(t.kind!=="in"&&t.kind!=="note"&&t.kind!=="meet"&&!t.reply?'<button class="btn" data-act="replyOpen" data-id="'+t.id+'">↩ 답장 적기</button>':'')+'<button class="btn danger" data-act="talkDel" data-id="'+t.id+'">삭제</button></div>';
+  openSheet("연락 기록", h);
+}
+function askSheet(p){
+  openSheet("❓ 다음에 물어볼 것 · "+p.name, '<div class="small muted">적어 두면 다음번 '+esc(p.name)+'님 차례에 중보 카드 맨 위에 뜹니다.</div><input type="text" id="aText" value="'+esc(p.ask||"")+'" placeholder="예: 수술 결과 물어보기" style="margin-top:10px">'+
+    '<div class="actions"><button class="btn primary" data-act="askSave" data-id="'+p.id+'">저장</button>'+(p.ask?'<button class="btn" data-act="askDone" data-id="'+p.id+'">✓ 물어봄 (지우기)</button>':'')+'</div>',
+    function(){ setTimeout(function(){ try{ $("#aText").focus(); }catch(e){} }, 150); });
+}
+/* 카카오톡 등에서 공유로 받은 글: 누구의 답장인지 고르기 */
+function shareChoiceSheet(txt){
+  var opts = S.people.slice().sort(function(a,b){ var la = (talksOf(a.id)[0]||{}).ts||0, lb = (talksOf(b.id)[0]||{}).ts||0; return lb - la || a.name.localeCompare(b.name,"ko"); });
+  var h = '<div class="note" style="margin-top:0;max-height:160px;overflow:auto;white-space:pre-wrap">'+esc(txt)+'</div>'+
+    '<label class="f">누구에게서 온 글인가요 <span class="tiny muted">(최근 연락한 분이 위에)</span></label><select id="shPerson"><option value="">(고르세요)</option>'+opts.map(function(p){ var lo = lastOpenTalk(p.id); return '<option value="'+p.id+'">'+esc(p.name)+(lo?' · '+fmtDate(lo.date)+' 보낸 연락에 답장':'')+'</option>'; }).join("")+'</select>'+
+    '<div class="actions"><button class="btn primary" data-act="shAsReply" style="flex:1">↩ 그분의 답장으로</button><button class="btn" data-act="shAsItem" style="flex:1">🙏 기도제목으로</button></div>';
+  openSheet("받은 글", h); UI.shareText = txt;
+}
+
+var TALK_ACT = {
+  talkOpen:function(b){ var t=talkById(b.dataset.id); if(t) talkEditSheet(t); },
+  replyOpen:function(b){ var t=talkById(b.dataset.id); if(t) replySheet(t, t.pid, "reply"); },
+  inOpen:function(b){ var lo = lastOpenTalk(b.dataset.id); replySheet(lo, b.dataset.id, lo ? "reply" : "in"); },
+  memoOpen:function(b){ replySheet(null, b.dataset.id, "memo"); },
+  talkMore:function(b){ UI.talkMore=b.dataset.id; personSheet(person(b.dataset.id)); },
+  rPaste:function(){ if(!navigator.clipboard||!navigator.clipboard.readText) return toast("입력칸을 길게 눌러 붙여넣기 하세요"); navigator.clipboard.readText().then(function(x){ var ta=$("#rText"); ta.value=(ta.value?ta.value+"\n":"")+x.trim(); }).catch(function(){ toast("입력칸을 길게 눌러 붙여넣기 하세요"); }); },
+  replySave:function(b){
+    var p = person(b.dataset.pid), mode = b.dataset.mode, text = $("#rText").value.trim(), t = b.dataset.talk ? talkById(b.dataset.talk) : null;
+    if(!text && mode!=="memo") return toast("받은 글을 적거나 붙여넣어 주세요");
+    if(mode==="memo"){ var k = radioVal("rKind") || "meet"; t = addTalk(p.id, k, text); if(k==="meet"||k==="call") p.lastContact = today(); }
+    else if(t && mode==="reply"){ t.reply = {date:today(), text:text}; }
+    else { t = addTalk(p.id, "in", text); }
+    var ask = val("rAsk"); if(ask !== (p.ask||"")){ p.ask = ask; p.askDate = ask ? today() : ""; }
+    var d = radioVal("rDo") || "save", msg = "기록했습니다";
+    if(d==="item"){
+      var title = val("rTitle") || text.replace(/\s+/g," ").slice(0,40);
+      S.items.push({id:uid(), personId:p.id, title:title, detail:text.length>40?text:"", source:"연락", created:today(), updated:today(), due:val("rDue")||"", urgent:false, urgentChecked:today(), status:"active", prayed:[], verse:"", focus:false});
+      msg = "기록 · 새 기도제목을 넣었습니다";
+    } else if(d==="ans"){
+      var it = item($("#rItem").value); if(it){ it.status="answered"; it.answerDate=today(); it.answerText=text; it.updated=today(); msg = "기록 · 응답으로 남겼습니다 🌿"; }
+    }
+    save(); personSheet(p); render(); toast(msg);
+  },
+  talkSave:function(b){ var t=talkById(b.dataset.id); if(!t) return; t.text=$("#tText").value.trim(); var r=$("#tReply"); if(r){ var v=r.value.trim(); t.reply = v ? {date:(t.reply&&t.reply.date)||today(), text:v} : null; } save(); personSheet(person(t.pid)); render(); toast("저장했습니다"); },
+  talkDel:function(b){ var t=talkById(b.dataset.id); if(!t || !confirm("이 기록을 지울까요?")) return; S.talks=S.talks.filter(function(x){ return x.id!==t.id; }); save(); personSheet(person(t.pid)); render(); },
+  askOpen:function(b){ var p=person(b.dataset.id); if(p) askSheet(p); },
+  askSave:function(b){ var p=person(b.dataset.id); p.ask=val("aText"); p.askDate=p.ask?today():""; save(); closeSheet(); render(); toast(p.ask?"다음에 "+p.name+"님 차례에 알려 드릴게요":"지웠습니다"); },
+  askDone:function(b){ var p=person(b.dataset.id); if(!p) return; var was=p.ask; p.ask=""; p.askDate=""; if(was) addTalk(p.id, "note", "물어봄: "+was); save(); if(document.getElementById("ov")) closeSheet(); var y=window.scrollY; render(); window.scrollTo(0,y); toast("물어본 것으로 표시했습니다 · 들은 답은 사람 화면에서 적을 수 있어요"); },
+  shAsReply:function(){
+    var pid=$("#shPerson").value; if(!pid) return toast("누구에게서 온 글인지 골라 주세요");
+    var txt=UI.shareText||"", lo=lastOpenTalk(pid);
+    replySheet(lo, pid, lo ? "reply" : "in"); $("#rText").value = txt;
+  },
+  shAsItem:function(){ var pid=$("#shPerson").value; closeSheet(); quickSheet(pid||undefined, "item", UI.shareText||""); }
+};
+Object.assign(ACT, TALK_ACT);
+/* 연락 단추를 누르면 저절로 기록 */
+(function(){
+  var wrap = function(name, kind, textFn){ var orig = ACT[name]; ACT[name] = function(b, e){ try{ var p = person(b.dataset.id); if(p) addTalk(p.id, kind, textFn ? textFn() : ""); }catch(err){} return orig.apply(this, arguments); }; };
+  var msgText = function(){ var el = document.getElementById("mText"); return el ? el.value : ""; };
+  wrap("contacted", "call");
+  wrap("sendSms", "sms", msgText);
+  wrap("sendKakao", "kakao", msgText);
+  wrap("copyMsg", "copy", msgText);
+})();
 
 load(); if(harvestExt()) save({noSync:true}); seedQtPlan(); if(dedupeGroups()) save(); else save({noSync:true}); render(); Sync.onOpen();
 /* 카카오톡 등에서 "공유 → 쉬지 않는 기도"로 들어온 글 */
