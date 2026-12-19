@@ -448,7 +448,7 @@ input[type=search]{background:var(--bg); border:1px solid var(--accent);}
 
 <script>
 "use strict";
-var APP_VERSION = "2026-12-08-2";
+var APP_VERSION = "2026-12-19-1";
 var KEY = "swgido.v1";
 
 /* ============ 날짜 ============ */
@@ -509,7 +509,7 @@ var KINDS = ["groups","people","items","notes","promises","oat","reviews","qt","
 var LOCAL_SETTINGS = ["theme","short","lastBackup","sync","started"];
 var SNAP = null;
 function recJson(r){ var o={}; Object.keys(r).forEach(function(k){ if(k!=="mt") o[k]=r[k]; }); return JSON.stringify(o); }
-function sharedSettings(st){ return {cap:st.cap, tpl:st.tpl}; }
+function sharedSettings(st){ return {cap:st.cap, tpl:st.tpl, readPlan:st.readPlan||"auto"}; }
 function snapshot(fillMissing){
   var now = Date.now(), cur = {};
   KINDS.forEach(function(kind){ S[kind].forEach(function(r){ if(fillMissing && !r.mt) r.mt = now; cur[kind+":"+r.id] = recJson(r); }); });
@@ -1251,6 +1251,8 @@ function settingsSheet(){
   var st = S.settings;
   var h = '<label class="f">화면</label>'+radio("sTheme", [["dark","남색"],["black","검게"],["light","밝게"]], st.theme)+
     '<label class="f">저녁 돌아보기 (오후 5시부터 "오늘" 아래에)</label>'+radio("sEvening", [["on","보이기"],["off","숨기기"]], S.settings.evening===false?"off":"on")+
+    '<label class="f">성경읽기 쉬는 날 <span class="tiny muted">— 지금: '+esc(readPlanLabel())+'</span></label>'+radio("sReadPlan", [["auto","통독표 따라"],["5","주5일"],["6","주6일"],["7","매일"]], st.readPlan||"auto")+
+    '<div class="tiny muted">"통독표 따라"는 성경읽기 앱 ⋯ → 📅 교회 통독표에서 고른 주5일·주6일과 공휴일까지 그대로 따릅니다 (안 골랐으면 주5일).</div>'+
     '<label class="f">중보 하루 상한 (매주 원)</label><input type="number" id="sCap" min="3" max="40" value="'+(st.cap||10)+'">'+
     '<h3>그룹</h3><div class="tiny muted">이름을 고치거나, 특정 요일에 그룹 전체를 기도하려면 요일을 고르세요(예: 팀 모임 전날).</div>'+
     S.groups.map(function(g){ return '<div class="row" style="margin-top:8px"><span class="dot" style="background:'+g.color+'"></span><input type="text" data-gname="'+g.id+'" value="'+esc(g.name)+'" style="flex:1;min-width:0"><select data-gday="'+g.id+'" style="flex:none;width:96px;padding:11px 8px"><option value="">자동</option>'+DOW.map(function(d,i){ return '<option value="'+i+'" '+(g.fixedDay===i?"selected":"")+'>'+d+' 고정</option>'; }).join("")+'</select><button class="iconbtn" data-act="delGroup" data-id="'+g.id+'" aria-label="그룹 삭제">🗑</button></div>'; }).join("")+
@@ -1498,7 +1500,7 @@ var ACT = {
     copyText(lines.join("\n")); toast("복사했습니다");
   },
   saveSettings:function(){
-    var st=S.settings; st.theme=radioVal("sTheme")||st.theme; st.evening = radioVal("sEvening")!=="off"; st.cap=Math.max(3, Number(val("sCap"))||10);
+    var st=S.settings; st.theme=radioVal("sTheme")||st.theme; st.evening = radioVal("sEvening")!=="off"; st.cap=Math.max(3, Number(val("sCap"))||10); st.readPlan=radioVal("sReadPlan")||st.readPlan||"auto";
     st.tpl={pray:val("tPray"), due:val("tDue"), answer:val("tAns"), bday:val("tBday")};
     var changed=false;
     document.querySelectorAll("[data-gname]").forEach(function(e){ var g=group(e.dataset.gname); if(g && e.value.trim()) g.name=e.value.trim(); });
@@ -2046,7 +2048,7 @@ function goalProgressText(g, t){
   if(c.t==="count") return (c.count||0)+" / "+(c.target||1);
   if(c.t==="due") return c.done ? "마침 ✓" : (c.due ? fmtDate(c.due)+"까지" : "기한 없음");
   if(c.t==="auto"){
-    if(c.src==="read"){ var bp = bibleProgress(); return (bp ? "통독 "+bp.n+"/1189장 ("+bp.pct+"%) · " : "") + "이번 주 "+weekCount(g,t)+"일"; }
+    if(c.src==="read"){ var bp = bibleProgress(); return (bp ? "통독 "+bp.n+"/1189장 ("+bp.pct+"%) · " : "") + "이번 주 "+weekCount(g,t)+"/"+readingDaysIn(weekStart(t), t)+"일 · "+readPlanLabel().replace(/ \(.*\)/,""); }
     if(c.src==="memory"){ var mt = memoryTotal(); return (mt!=null ? "내 암송 "+mt+"구절 · " : "") + "이번 주 복습 "+weekCount(g,t)+"일"; }
     return "이번 주 "+weekCount(g,t)+"일";
   }
@@ -2086,7 +2088,7 @@ function oatTodayItems(t){
     else if(c.t==="dow" && dow(t)===(c.dow||0)) out.push({g:g, sub:DOW[c.dow||0]+"요일"});
     else if(c.t==="month" && (!monthDone(g,t) || goalDoneOn(g,t))) out.push({g:g, sub:"이번 달"});
     else if(c.t==="due" && !c.done && c.due && diff(t, c.due) <= 14) out.push({g:g, sub:(diff(t,c.due)<0?"기한 지남":"D-"+diff(t,c.due)), due:true});
-    else if(c.t==="auto" && ["read","memory","contact"].indexOf(c.src)>=0) out.push({g:g, sub:"자동", auto:true});
+    else if(c.t==="auto" && ["read","memory","contact"].indexOf(c.src)>=0 && (c.src!=="read" || bibleReadingDay(t) || goalDoneOn(g,t))) out.push({g:g, sub:"자동", auto:true});
   });
   return out;
 }
@@ -2245,8 +2247,8 @@ function reviewSheet(week){
   var h = '<div class="tiny muted">'+fmtDate(from)+' ~ '+fmtDate(end)+' · "하나님께서 무엇을 하셨나"부터 봅니다</div>'+
     '<h3>1. 이번 주 한눈에</h3><div class="card wrapflex" style="justify-content:space-around">'+stat("기도한 날", days+"/7")+stat("감사", thanks)+stat("응답", answers)+stat("교제·연락", contacts+"명")+'</div>';
   var tracked = goals.filter(function(g){ var c=g.check||{}; return ["daily","week","dow","month","auto"].indexOf(c.t)>=0; });
-  if(tracked.length) h += '<div class="card list" style="padding:4px 14px">'+tracked.map(function(g){ var n = countRange(g, from, end), c = g.check||{}; var goal = c.t==="daily"?7:(c.t==="week"?(c.n||1):(c.t==="dow"||c.t==="month"?1:7)); var w = Math.min(100, Math.round(n/goal*100));
-      return '<div class="li" style="cursor:default;align-items:center"><div style="flex:1">'+esc(g.title)+' <span class="tiny muted">'+esc(AREA_NAME[g.area]||"")+'</span></div><span class="bar" style="max-width:90px"><i style="width:'+w+'%"></i></span><span class="tiny" style="min-width:40px;text-align:right">'+n+(c.t==="auto"?"일":"/"+goal)+'</span></div>'; }).join("")+'</div>';
+  if(tracked.length) h += '<div class="card list" style="padding:4px 14px">'+tracked.map(function(g){ var n = countRange(g, from, end), c = g.check||{}; var goal = c.t==="daily"?7:(c.t==="week"?(c.n||1):(c.t==="dow"||c.t==="month"?1:(c.src==="read"?Math.max(1,readingDaysIn(from,end)):7))); var w = Math.min(100, Math.round(n/goal*100));
+      return '<div class="li" style="cursor:default;align-items:center"><div style="flex:1">'+esc(g.title)+' <span class="tiny muted">'+esc(AREA_NAME[g.area]||"")+'</span></div><span class="bar" style="max-width:90px"><i style="width:'+w+'%"></i></span><span class="tiny" style="min-width:40px;text-align:right">'+n+(c.t==="auto"&&c.src!=="read"?"일":"/"+goal)+'</span></div>'; }).join("")+'</div>';
   h += '<h3>2. 영역별 돌아봄</h3>' + AREAS.map(function(a){ return '<div class="row" style="margin:6px 0"><span style="min-width:110px;font-weight:700">'+a[1]+'</span>'+radio("rvA_"+a[0], [["good","🌿 잘 됨"],["ok","🟡 보통"],["bad","🍂 못 함"]], r.areas[a[0]]||"")+'</div>'; }).join("");
   h += '<div class="tiny muted">못 한 것은 이유를 한 단어로만: 바쁨 · 아픔 · 막힘 · 다른 인도하심</div><input type="text" id="rvWhy" value="'+esc(r.why||"")+'" placeholder="(선택)" style="margin-top:4px">';
   var chars = goals.filter(function(g){ return g.area==="character"; });
@@ -2794,6 +2796,28 @@ Object.assign(ACT, {
 /* ---- 성경읽기·암송 기록을 기기 사이에 나눔 ----
    두 앱의 기록은 그 기기(그 브라우저) 안에만 있으므로, 기도앱이 읽은 날짜만 모아 S.ext에 담아
    구글 드라이브 동기화로 다른 기기에도 보낸다. (본문·암송 구절 자체는 보내지 않고 "그날 했는가"만) */
+
+/* ---- 성경 통독하는 날 (주5일 · 주6일) ----
+   설정 "성경읽기 쉬는 날": auto(성경읽기 앱의 교회 통독표를 따름 — 없으면 주5일) · 5 · 6 · 7(매일)
+   성경읽기 앱의 통독표를 쓰면 공휴일 쉬는 날까지 그대로 따른다. */
+function readPlanType(){
+  var pref = S.settings.readPlan || "auto";
+  if(pref !== "auto") return pref;
+  var P = S.ext && S.ext.plan;
+  return P && (P.type === "5" || P.type === "6") ? P.type : "5";
+}
+function bibleReadingDay(d){
+  var pref = S.settings.readPlan || "auto", P = S.ext && S.ext.plan, w = dow(d);
+  if(pref === "auto" && P && (P.type === "5" || P.type === "6") && P.years && P.years[d.slice(0,4)] != null)
+    return ("," + P.years[d.slice(0,4)] + ",").indexOf("," + d.slice(5).replace("-","") + ",") >= 0;
+  var t = readPlanType();
+  if(t === "7") return true;
+  if(t === "6") return w !== 0;
+  return w >= 1 && w <= 5;
+}
+function readingDaysIn(from, to){ var n = 0; for(var d = from; d <= to; d = addDays(d,1)) if(bibleReadingDay(d)) n++; return n; }
+function readPlanLabel(){ var pref = S.settings.readPlan || "auto", t = readPlanType(); var nm = {"5":"주5일","6":"주6일","7":"매일"}[t]; return pref === "auto" ? nm + (S.ext && S.ext.plan && (S.ext.plan.type==="5"||S.ext.plan.type==="6") ? " (성경읽기 앱 통독표)" : " (기본)") : nm; }
+
 function harvestExt(){
   if(!S.ext) S.ext = {read:{}, mem:{}, bibleN:0, memN:0};
   var E = S.ext, ch = false, cut = addDays(today(), -400);
@@ -2802,6 +2826,7 @@ function harvestExt(){
   var ms = lsJson("malsseum-amsong-v1");
   if(ms && ms.log) Object.keys(ms.log).forEach(function(d){ var l = ms.log[d]; var v = (l.rev||0) + ((l.newIds||[]).length); if(v > 0 && d >= cut && v > (E.mem[d]||0)){ E.mem[d] = v; ch = true; } });
   if(ms && ms.mylist && ms.mylist.length > (E.memN||0)){ E.memN = ms.mylist.length; ch = true; }
+  var ps = lsJson("bible_plan_sched_v1"); if(ps && ps.at && ps.at > ((E.plan && E.plan.at) || 0)){ E.plan = ps; ch = true; }
   return ch;
 }
 function mergeExt(R){
@@ -2809,6 +2834,7 @@ function mergeExt(R){
   Object.keys(R.read||{}).forEach(function(d){ E.read[d] = 1; });
   Object.keys(R.mem||{}).forEach(function(d){ E.mem[d] = Math.max(E.mem[d]||0, R.mem[d]||0); });
   E.bibleN = Math.max(E.bibleN||0, R.bibleN||0); E.memN = Math.max(E.memN||0, R.memN||0);
+  if(R.plan && R.plan.at && R.plan.at > ((E.plan && E.plan.at) || 0)) E.plan = R.plan;
 }
 document.addEventListener("visibilitychange", function(){ if(document.visibilityState==="visible" && harvestExt()){ save(); if(UI.tab==="today" && !document.getElementById("ov")) render(); } });
 
