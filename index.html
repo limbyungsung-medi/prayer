@@ -424,6 +424,18 @@ input[type=search]{background:var(--bg); border:1px solid var(--accent);}
 .tl-d{flex:none; width:52px; font-size:13.5px; color:var(--muted); padding-top:2px;}
 .tl-b{flex:1; min-width:0; font-size:16px; line-height:1.5; word-break:break-all;}
 .tl-r{margin-top:6px; padding:8px 12px; border-radius:12px; background:var(--card2); font-size:15.5px;}
+.cprow{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line);}
+.cpcard .cprow:first-of-type{margin-top:8px;}
+.cpmain{flex:1;min-width:0;cursor:pointer;}
+.cpt{font-weight:700;font-size:16.5px;line-height:1.35;}
+.cppray{min-width:84px;}
+.cppray.on{background:var(--goodSoft);color:var(--good);border-color:transparent;}
+.cpvision{background:var(--accentSoft);border-radius:14px;padding:14px;margin:4px 0 6px;}
+.cptheme{font-size:24px;font-weight:800;letter-spacing:-.3px;margin-top:2px;}
+.cplist .li{align-items:flex-start;gap:12px;cursor:pointer;}
+.cpdate{flex:none;width:104px;font-size:14px;line-height:1.4;color:var(--muted);padding-top:2px;font-variant-numeric:tabular-nums;}
+.cppast{opacity:.55;}
+.cpnow{box-shadow:inset 3px 0 0 var(--accent);}
 </style>
 </head>
 <body>
@@ -448,7 +460,7 @@ input[type=search]{background:var(--bg); border:1px solid var(--accent);}
 
 <script>
 "use strict";
-var APP_VERSION = "2026-12-19-2";
+var APP_VERSION = "2026-12-26-1";
 var KEY = "swgido.v1";
 
 /* ============ 날짜 ============ */
@@ -495,7 +507,7 @@ function load(){
   var d = defaultState();
   S.settings = Object.assign({}, d.settings, S.settings||{});
   S.settings.tpl = Object.assign({}, d.settings.tpl, S.settings.tpl||{});
-  ["people","items","notes","groups","promises","oat","reviews","qt","qtplan","talks"].forEach(function(k){ if(!Array.isArray(S[k])) S[k]=[]; });
+  ["people","items","notes","groups","promises","oat","reviews","qt","qtplan","talks","cplog"].forEach(function(k){ if(!Array.isArray(S[k])) S[k]=[]; });
   if(!S.logs) S.logs = {};
   if(!S.tomb) S.tomb = {};
   if(!S.ext || typeof S.ext!=='object') S.ext = {read:{}, mem:{}, bibleN:0, memN:0};
@@ -505,11 +517,11 @@ function load(){
 }
 /* ---- 고친 시각 기록 (기기 간 합치기용) ----
    저장할 때마다 이전 저장과 비교해 바뀐 기록에 mt(고친 시각)를 찍고, 사라진 기록은 tomb(지운 기록)에 남긴다. */
-var KINDS = ["groups","people","items","notes","promises","oat","reviews","qt","qtplan","talks"];
+var KINDS = ["groups","people","items","notes","promises","oat","reviews","qt","qtplan","talks","cplog"];
 var LOCAL_SETTINGS = ["theme","short","lastBackup","sync","started"];
 var SNAP = null;
 function recJson(r){ var o={}; Object.keys(r).forEach(function(k){ if(k!=="mt") o[k]=r[k]; }); return JSON.stringify(o); }
-function sharedSettings(st){ return {cap:st.cap, tpl:st.tpl, readPlan:st.readPlan||"auto"}; }
+function sharedSettings(st){ return {cap:st.cap, tpl:st.tpl, readPlan:st.readPlan||"auto", cpOver:st.cpOver||{}, cpOnline:st.cpOnline||null}; }
 function snapshot(fillMissing){
   var now = Date.now(), cur = {};
   KINDS.forEach(function(kind){ S[kind].forEach(function(r){ if(fillMissing && !r.mt) r.mt = now; cur[kind+":"+r.id] = recJson(r); }); });
@@ -572,7 +584,7 @@ function mergeInto(R){
     S.logs[d] = L;
   });
   mergeExt(R.ext);
-  if(R.settings && (R.settings.smt||0) > (S.settings.smt||0)){ S.settings.cap = R.settings.cap || S.settings.cap; S.settings.tpl = Object.assign({}, S.settings.tpl, R.settings.tpl||{}); S.settings.smt = R.settings.smt; }
+  if(R.settings && (R.settings.smt||0) > (S.settings.smt||0)){ S.settings.cap = R.settings.cap || S.settings.cap; S.settings.tpl = Object.assign({}, S.settings.tpl, R.settings.tpl||{}); ["readPlan","cpOver","cpOnline"].forEach(function(k){ if(k in R.settings) S.settings[k] = R.settings[k]; }); S.settings.smt = R.settings.smt; }
   S.tomb = T;
   SNAP = snapshot(false);
   try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){}
@@ -594,7 +606,7 @@ function dedupeGroups(){
   S.groups = S.groups.filter(function(g){ return !drop[g.id]; });
   return true;
 }
-function sharedState(){ harvestExt(); var st={}; Object.keys(S.settings).forEach(function(k){ if(LOCAL_SETTINGS.indexOf(k)<0) st[k]=S.settings[k]; }); return {v:1, app:"swgido", groups:S.groups, people:S.people, items:S.items, notes:S.notes, promises:S.promises, oat:S.oat, reviews:S.reviews, qt:S.qt, qtplan:S.qtplan, talks:S.talks, ext:S.ext, logs:S.logs, tomb:S.tomb, settings:st}; }
+function sharedState(){ harvestExt(); var st={}; Object.keys(S.settings).forEach(function(k){ if(LOCAL_SETTINGS.indexOf(k)<0) st[k]=S.settings[k]; }); return {v:1, app:"swgido", groups:S.groups, people:S.people, items:S.items, notes:S.notes, promises:S.promises, oat:S.oat, reviews:S.reviews, qt:S.qt, qtplan:S.qtplan, talks:S.talks, cplog:S.cplog, ext:S.ext, logs:S.logs, tomb:S.tomb, settings:st}; }
 function log(d){ if(!S.logs[d]) S.logs[d] = {steps:{}, thanks:["","",""], prayed:[], praiseMemo:"", confess:""}; var L=S.logs[d]; if(!L.steps) L.steps={}; if(!L.thanks) L.thanks=["","",""]; if(!L.prayed) L.prayed=[]; return L; }
 
 /* ============ 조회 ============ */
@@ -809,7 +821,7 @@ function renderToday(){
     (function(){ var wp=weekPromise(t), m=""; if(wp) m += '<div class="mline" data-act="openPromise" data-id="'+wp.id+'"><span class="mi">'+PKIND[wp.kind].icon+'</span><div><div class="ml">이번 주 '+PKIND[wp.kind].name+(wp.ref?' · '+esc(wp.ref):'')+'</div><div class="mt">'+esc(wp.text||wp.word||"")+'</div></div></div>'; m += oatHeaderLine(t); return m ? '<div class="mottos">'+m+'</div>' : ''; })()+
     installBar()+'</div>';
   promiseAnniv(t).forEach(function(a){ var x=a.x; h += '<div class="banner" style="cursor:pointer" data-act="openPromise" data-id="'+x.id+'">'+PKIND[x.kind].icon+' <b>'+a.yrs+'년 전 오늘</b> ('+esc(x.date)+') — '+(x.kind==="memorial"?esc(x.text):(x.kind==="promise"?'이 약속을 붙드셨습니다: ':'이 말씀을 붙드셨습니다: ')+promiseLine(x))+(x.context?'<div class="tiny muted" style="margin-top:2px">'+esc(x.context)+'</div>':'')+'<div class="tiny muted" style="margin-top:2px">감사 기도로 올려 드리세요</div></div>'; });
-  h += pepBanner(t) + qtTodayCard(t) + oatTodayCard(t);
+  h += pepBanner(t) + qtTodayCard(t) + cpTodayCard(t) + oatTodayCard(t);
   if(!S.people.length && !S.items.length) h += welcomeCard();
   var steps = short ? STEPS.filter(function(s){ return s[0]==="praise"||s[0]==="thanks"||s[0]==="intercede"; }) : STEPS;
   var wide = isWide();
@@ -2157,6 +2169,7 @@ function renderOat(){
   var h = '<div class="row" style="margin-top:18px"><h2 style="margin:0">OAT</h2><span class="sp"></span>'+
     '<select id="oatYearSel" style="width:auto">'+ys.concat([Number(t.slice(0,4))+1]).filter(function(v,i,a){ return a.indexOf(v)===i; }).sort().map(function(v){ return '<option value="'+v+'" '+(v===y?"selected":"")+'>'+v+'</option>'; }).join("")+'</select></div>';
   h += '<button class="btn primary block" style="margin-top:12px" data-act="openReview">📒 이번 주 점검 (PEP Time)</button><div class="actions" style="margin-top:10px"><button class="btn sm" data-act="oatImport">📥 불러오기</button><button class="btn sm" data-act="oatExport">📤 내 OAT 보내기</button></div>';
+  if(cpReady().events) h += '<div class="card cpentry" data-act="cpPlan" style="cursor:pointer"><div class="row"><span style="font-size:22px">📅</span><div style="flex:1;margin-left:10px"><div style="font-weight:800">'+CP.year+' '+esc(CP.name)+' 일정</div><div class="small muted">'+esc((CP.vision&&CP.vision.title||"")+" · "+(CP.vision&&CP.vision.theme||""))+' · 특별 활동 '+CP.events.filter(function(e){ return !e.rep; }).length+'가지</div></div><span class="muted">›</span></div></div>';
   if(!head && !S.oat.some(function(r){ return r.year===y; })){
     return h + '<div class="card"><b>'+y+' OAT가 아직 없습니다</b><p class="small muted">"📥 OAT 불러오기"로 OAT 파일을 넣거나, 아래에서 직접 적어 시작하세요.</p><div class="actions"><button class="btn primary" data-act="oatEditHead">＋ '+y+' OAT 시작</button></div></div>';
   }
@@ -2764,6 +2777,7 @@ function searchResults(q){
   /* 6. 약속 · 붙든 말씀 */
   sec("🤝 약속 · 붙든 말씀", S.promises.filter(function(x){ return srHit([x.ref,x.word,x.text,x.context,x.kairos].join(" "), q); })
     .map(function(x){ return '<div class="srrow"><div class="srmain" data-act="openPromise" data-id="'+x.id+'"><div class="tiny muted">'+PKIND[x.kind].name+(x.ref?' · '+esc(x.ref):'')+'</div><div>'+srMark(x.text||x.word, q, 70)+'</div></div></div>'; }));
+  sec("📅 지구 일정", cpSearchRows(q));
   /* 7. OAT */
   sec("🎯 OAT", S.oat.filter(function(r){ return r.kind!=="year" && srHit([r.text,r.title,r.detail,r.ref,(r.people||[]).map(function(x){ return x.name+" "+x.note; }).join(" ")].join(" "), q); })
     .map(function(r){ return '<div class="srrow"><div class="srmain" data-act="oatOpen" data-id="'+r.id+'"><div class="tiny muted">'+r.year+' · '+(r.kind==="pray"?"장기기도제목":esc(AREA_NAME[r.area]||""))+'</div><div>'+srMark(r.text||r.title, q, 70)+'</div>'+
@@ -3275,6 +3289,263 @@ Object.assign(ACT, TALK_ACT);
 })();
 
 load(); if(harvestExt()) save({noSync:true}); seedQtPlan(); if(dedupeGroups()) save(); else save({noSync:true}); render(); Sync.onOpen();
+/* ============ 지구 일정 (교회·지구 1년 플랜) ============
+   CP_SEED  : 앱에 기본으로 들어 있는 올해 일정 (모두에게 보임)
+   churchplan.json : 같은 모양의 파일을 저장소에 올리면 그것이 우선 (일정이 바뀌면 이 파일만 고치면 됨)
+   S.cplog  : 행사마다 남긴 응답·감사 기록 {id:"cl-행사id", ev, date, text}  (기기 간 동기화)
+   S.settings.cpOver   : 내가 바꾼 행사 날짜 {행사id: "YYYY-MM-DD"}
+   S.settings.cpOnline : 격주 온라인모임 첫 날짜·시각 {start, time} (지구에서 정해지기 전 내가 넣는 값) */
+function cpSeed(){ return {
+  year: 2027, name: "서울ST-A지구", short: "ST-A",
+  vision: { title: "비전2027", theme: "동행(同行)", verses: ["사54:1-3", "슥8:23", "미6:8", "살전5:10"], emphasis: "ETWG, Character, Teamwork" },
+  events: [
+    {id:"e01", s:"2027-01-01", t:"팀별 여호수아기도"},
+    {id:"e02", s:"2027-01-01", e:"2027-02-28", month:true, t:"WTP", who:"이종훈"},
+    {id:"e03", s:"2027-02-06", t:"일꾼수양회", who:"황재혁"},
+    {id:"e04", s:"2027-02-19", e:"2027-02-20", t:"청소년 수양회", who:"장유진"},
+    {id:"e05", s:"2027-03-01", t:"ETWG, 기도간증모임"},
+    {id:"e06", s:"2027-04-30", e:"2027-05-01", t:"캠퍼스 캠프", who:"김휘"},
+    {id:"e07", s:"2027-05-03", t:"직장인 수양회", who:"김영민"},
+    {id:"e08", s:"2027-05-05", t:"팀별활동"},
+    {id:"e09", s:"2027-05-13", t:"커플모임", who:"이덕현"},
+    {id:"e10", s:"2027-07-01", e:"2027-08-31", month:true, t:"STP", who:"제니쉬"},
+    {id:"e11", s:"2027-07-19", t:"ETWG (기도간증모임)"},
+    {id:"e12", s:"2027-07-29", e:"2027-08-01", t:"여름수양회", who:"한광수"},
+    {id:"e13", s:"2027-08-16", t:"ST 스포츠", who:"배정환"},
+    {id:"e14", s:"2027-09-16", t:"일꾼 수양회", who:"임상훈"},
+    {id:"e15", s:"2027-10-04", t:"스포츠 또는 등산교제", who:"조항석"},
+    {id:"e16", s:"2027-10-11", t:"성경공부 인도자 세미나", who:"박형복"},
+    {id:"e17", s:"", month10:true, tbd:"10월 성경공부 9주차", t:"암송대회", who:"박종석"},
+    {id:"e18", s:"2027-11-20", t:"팀리더 리트릿", who:"강용모"},
+    {id:"e19", s:"2027-12-18", t:"크리스마스 교제", who:"김상훈"},
+    {id:"g1", s:"2027-01-02", t:"전체그룹리더모임", who:"손주익", rep:true},
+    {id:"g2", s:"2027-04-03", t:"전체그룹리더모임", who:"손주익", rep:true},
+    {id:"g3", s:"2027-07-03", t:"전체그룹리더모임", who:"손주익", rep:true},
+    {id:"g4", s:"2027-12-04", t:"전체그룹리더모임", who:"손주익", rep:true},
+    {id:"b1", s:"2027-03-06", t:"BB모임", who:"심재철", rep:true},
+    {id:"b2", s:"2027-06-06", t:"BB모임", who:"심재철", rep:true},
+    {id:"b3", s:"2027-09-04", t:"BB모임", who:"심재철", rep:true},
+    {id:"b4", s:"2027-11-06", t:"BB모임", who:"심재철", rep:true}
+  ],
+  online: { t:"온라인모임", note:"2주에 한 번 화요일 저녁", every:14, start:"", time:"20:00" }
+}; }
+var CP = null;
+function cpReady(){ if(CP) return CP; CP = cpSeed(); try{ var c = JSON.parse(localStorage.getItem("swgido.cp")||"null"); if(c && c.events && c.year >= CP.year) CP = c; }catch(e){} return CP; }
+try{ fetch("./churchplan.json", {cache:"no-cache"}).then(function(r){ return r.ok ? r.json() : null; }).then(function(j){
+  if(!j || !Array.isArray(j.events) || !j.year || j.year < cpSeed().year) return;
+  var ch = JSON.stringify(j) !== JSON.stringify(cpReady()); CP = j;
+  try{ localStorage.setItem("swgido.cp", JSON.stringify(j)); }catch(e){}
+  if(ch && typeof render==="function" && !document.getElementById("ov")) render();
+}).catch(function(){}); }catch(e){}
+
+function cpDow(d){ return "일월화수목금토".charAt(parseYmd(d).getDay()); }
+function cpMD(d){ var x=parseYmd(d); return (x.getMonth()+1)+"/"+x.getDate()+"("+cpDow(d)+")"; }
+/* 내가 바꾼 날짜·온라인모임까지 합친 올해 일정 (날짜순) */
+function cpEvents(){
+  cpReady(); var over = S.settings.cpOver || {}, out = [];
+  (CP.events||[]).forEach(function(ev){
+    var e = Object.assign({}, ev), o = over[ev.id];
+    if(o){ var len = ev.e && ev.s ? diff(ev.s, ev.e) : 0; e.s = o; e.e = len ? addDays(o, len) : ""; e.moved = true; }
+    if(!e.e) e.e = e.s;
+    out.push(e);
+  });
+  var on = CP.online || null, my = S.settings.cpOnline;
+  var st = (my && my.start) || (on && on.start), tm = (my && my.time) || (on && on.time) || "20:00";
+  if(on && st){
+    var end = CP.year+"-12-31";
+    for(var d = st, i = 0; d <= end && i < 60; d = addDays(d, on.every||14), i++) out.push({id:"on-"+d.replace(/-/g,""), s:d, e:d, t:on.t||"온라인모임", time:tm, online:true});
+  }
+  out.sort(function(a,b){ var x=a.s||"9", y=b.s||"9"; return x<y?-1:(x>y?1:(a.id<b.id?-1:1)); });
+  return out;
+}
+function cpOnlineSet(){ var my=S.settings.cpOnline, on=CP.online; return !!((my && my.start) || (on && on.start)); }
+function cpEv(id){ var l=cpEvents(); for(var i=0;i<l.length;i++) if(l[i].id===id) return l[i]; return null; }
+function cpWhen(ev){
+  if(!ev.s) return ev.tbd || "날짜 미정";
+  if(ev.month){ var a=parseYmd(ev.s), b=parseYmd(ev.e); return (a.getMonth()+1)+"–"+(b.getMonth()+1)+"월"; }
+  if(ev.e && ev.e!==ev.s){ var b2=parseYmd(ev.e); return cpMD(ev.s)+"–"+(parseYmd(ev.s).getMonth()===b2.getMonth() ? b2.getDate() : (b2.getMonth()+1)+"/"+b2.getDate())+"("+cpDow(ev.e)+")"; }
+  return cpMD(ev.s) + (ev.time ? " "+cpTime(ev.time) : "");
+}
+function cpTime(tm){ var h=Number(tm.slice(0,2)), m=tm.slice(3,5); return (h<12?"오전 ":(h<18?"오후 ":"저녁 "))+(h>12?h-12:h)+"시"+(m!=="00"?" "+Number(m)+"분":""); }
+function cpLog(id){ for(var i=0;i<S.cplog.length;i++) if(S.cplog[i].ev===id) return S.cplog[i]; return null; }
+function cpPersonByName(n){
+  if(!n) return null; var k=n.replace(/\s+/g,"");
+  for(var i=0;i<S.people.length;i++){ var pn=(S.people[i].name||"").replace(/\s+/g,""); if(pn===k || pn.replace(/(형제|자매|간사|선교사|님)$/,"")===k) return S.people[i]; }
+  return null;
+}
+function cpWho(ev, small){
+  if(!ev.who) return "";
+  var p = cpPersonByName(ev.who);
+  return p ? '<button class="linkbtn'+(small?' small':'')+'" data-act="openPerson" data-id="'+p.id+'">'+esc(ev.who)+' ›</button>' : '<span class="muted">'+esc(ev.who)+'</span>';
+}
+function cpDday(ev, t){
+  if(!ev.s) return "";
+  if(ev.s<=t && t<=ev.e) return '<span class="chip warn">'+(ev.month?"진행 중":"오늘")+'</span>';
+  var n = diff(t, ev.s);
+  return '<span class="chip'+(n<=1?' warn':'')+'">'+(n===1?"내일":"D-"+n)+'</span>';
+}
+
+/* ---------- 오늘 화면 카드 ---------- */
+function cpTodayRows(t){
+  var up = [], back = [];
+  cpEvents().forEach(function(ev){
+    if(!ev.s) return;
+    var n = diff(t, ev.s);
+    if(ev.month){ if(n>=0 && n<=7) up.push(ev); return; }          /* 두 달짜리는 시작 전 일주일만 */
+    if((n>=0 && n<=(ev.online?3:7)) || (ev.s<t && t<=ev.e)) up.push(ev);
+    else if(!ev.online){ var after = diff(ev.e, t); if(after>=1 && after<=3 && !cpLog(ev.id)) back.push(ev); }
+  });
+  return {up:up, back:back};
+}
+function cpTodayCard(t){
+  var r = cpTodayRows(t), L = S.logs[t];
+  if(!r.up.length && !r.back.length) return "";
+  var h = '<div class="card cpcard"><div class="row" style="font-weight:800;font-size:17px"><span>📅 '+esc(CP.short||CP.name)+' 일정</span><span class="tiny muted" style="font-weight:500;margin-left:8px">'+esc(CP.vision && CP.vision.theme || "")+'</span><span class="sp"></span><button class="linkbtn small" data-act="cpPlan">전체 ›</button></div>';
+  r.up.forEach(function(ev){
+    var did = L && (L.prayed||[]).indexOf("cp:"+ev.id) >= 0;
+    h += '<div class="cprow"><div class="cpmain" data-act="cpOpen" data-id="'+ev.id+'"><div class="tiny muted">'+cpDday(ev,t)+' '+esc(cpWhen(ev))+'</div><div class="cpt">'+esc(ev.t)+(ev.month&&diff(t,ev.s)>=0?' 시작':'')+'</div>'+
+      (ev.who ? '<div class="small">담당 '+cpWho(ev, true)+'</div>' : '')+'</div>'+
+      '<button class="btn sm cppray'+(did?' on':'')+'" data-act="cpPray" data-id="'+ev.id+'">'+(did?'기도함 ✓':'🙏 기도')+'</button></div>';
+  });
+  r.back.forEach(function(ev){
+    h += '<div class="cprow"><div class="cpmain" data-act="cpOpen" data-id="'+ev.id+'"><div class="tiny muted">지난 '+esc(cpWhen(ev))+'</div><div class="cpt">'+esc(ev.t)+'</div><div class="small muted">어떻게 응답하셨나요? 감사를 한 줄 남겨 두세요</div></div>'+
+      '<button class="btn sm primary" data-act="cpOpen" data-id="'+ev.id+'">🌿 기록</button></div>';
+  });
+  return h + '</div>';
+}
+
+/* ---------- 전체 일정 ---------- */
+function cpVisionHtml(){
+  var v = CP.vision || {};
+  return '<div class="cpvision"><div class="tiny muted">'+esc(v.title||"")+' · '+esc(CP.name)+'</div><div class="cptheme">'+esc(v.theme||"")+'</div>'+
+    (v.verses && v.verses.length ? '<div class="small" style="margin-top:8px"><span class="muted">약속 말씀</span> '+v.verses.map(function(x){ var u=bibleLink(x); return u ? '<a class="chip" style="margin:2px" href="'+esc(u)+'" target="_blank" rel="noopener">'+esc(x)+'</a>' : '<span class="chip" style="margin:2px">'+esc(x)+'</span>'; }).join("")+'</div>' : '')+
+    (v.emphasis ? '<div class="small" style="margin-top:6px"><span class="muted">강조사항</span> '+esc(v.emphasis)+'</div>' : '')+'</div>';
+}
+function cpPlanHtml(){
+  var t = today(), evs = cpEvents(), byM = {}, tbd = [];
+  evs.forEach(function(ev){ if(!ev.s){ tbd.push(ev); return; } var m = Number(ev.s.slice(5,7)); (byM[m] = byM[m] || []).push(ev); });
+  tbd.forEach(function(ev){ var m = ev.month10 ? 10 : 12; (byM[m] = byM[m] || []).push(ev); });
+  var on = CP.online;
+  var h = cpVisionHtml() + '<div class="actions" style="flex-direction:column;align-items:stretch">'+
+    '<button class="btn primary block" data-act="cpIcs">📲 휴대폰 캘린더에 모두 넣기</button>'+
+    (on ? '<button class="btn block" data-act="cpOnline"><span style="display:block;text-align:center;line-height:1.45">💻 '+esc(on.t)+' · '+(cpOnlineSet() ? '격주 '+cpEvents().filter(function(e){ return e.online; }).length+'회 · 고치기' : '날짜 정하기<br><span class="tiny" style="font-weight:500">아직 미정 · '+esc(on.note||"")+'</span>')+'</span></button>' : '')+'</div>';
+  var showOnline = UI.cpShowOnline;
+  Object.keys(byM).map(Number).sort(function(a,b){ return a-b; }).forEach(function(m){
+    var rows = byM[m].filter(function(ev){ return !ev.online || showOnline; }), nOn = byM[m].filter(function(ev){ return ev.online; }).length;
+    h += '<div class="secttl" id="cpm'+m+'">'+m+'월'+(nOn && !showOnline ? ' <span class="tiny" style="font-weight:500">+ 온라인모임 '+nOn+'회</span>' : '')+'</div>';
+    if(!rows.length) return;
+    h += '<div class="card list cplist">'+rows.map(function(ev){
+      var past = ev.s && ev.e < t, lg = cpLog(ev.id), now = ev.s && ev.s<=t && t<=ev.e;
+      return '<div class="li'+(past?' cppast':'')+(now?' cpnow':'')+'" data-act="cpOpen" data-id="'+ev.id+'"><div class="cpdate">'+esc(cpWhen(ev))+'</div><div style="flex:1;min-width:0"><div class="cpt">'+(ev.online?'💻 ':'')+esc(ev.t)+(ev.moved?' <span class="chip">날짜 바꿈</span>':'')+'</div>'+
+        (ev.who ? '<div class="small">'+cpWho(ev, true)+'</div>' : '')+(lg ? '<div class="small" style="color:var(--good)">🌿 '+esc(lg.text.slice(0,50))+(lg.text.length>50?'…':'')+'</div>' : '')+'</div>'+(past && !lg ? '<span class="tiny muted">지남</span>' : '')+'</div>';
+    }).join("")+'</div>';
+  });
+  if(on && cpOnlineSet()) h += '<div style="text-align:center;margin:8px 0"><button class="linkbtn small" data-act="cpToggleOnline">'+(showOnline?'온라인모임 접기':'온라인모임 날짜도 모두 보기')+'</button></div>';
+  return h + '<div class="tiny muted" style="margin:12px 0 4px">행사를 누르면 담당 형제에게 연락하거나, 날짜를 바꾸거나, 응답을 적을 수 있습니다. 담당 형제가 "사람" 목록에 있으면 이름을 눌러 그분의 기도 카드로 갑니다.</div>';
+}
+function cpPlanSheet(){
+  cpReady();
+  openSheet("📅 "+CP.year+" "+CP.name+" 일정", '<div id="cpPlanBody">'+cpPlanHtml()+'</div>', function(ov){
+    var m = Number(today().slice(5,7)); if(today().slice(0,4) == String(CP.year)){ var el = ov.querySelector("#cpm"+m); if(el && m>1) setTimeout(function(){ el.scrollIntoView({block:"start"}); }, 60); }
+  });
+}
+function cpEventSheet(id){
+  var ev = cpEv(id); if(!ev) return toast("일정을 찾을 수 없습니다");
+  var t = today(), lg = cpLog(id), L = S.logs[t], did = L && (L.prayed||[]).indexOf("cp:"+id) >= 0, p = cpPersonByName(ev.who);
+  var h = '<div class="tiny muted">'+esc(CP.name)+(ev.rep?' · 정기 모임':'')+'</div><div style="font-size:21px;font-weight:800;margin:2px 0 4px">'+(ev.online?'💻 ':'')+esc(ev.t)+'</div>'+
+    '<div class="small">'+esc(cpWhen(ev))+(ev.s && !ev.month && ev.s>=t ? ' · '+(diff(t,ev.s)===0?'오늘':diff(t,ev.s)+'일 남음') : '')+(ev.tbd && ev.s ? ' <span class="tiny muted">('+esc(ev.tbd)+')</span>' : '')+'</div>'+
+    (ev.who ? '<div class="small" style="margin-top:6px">담당 <b>'+esc(ev.who)+'</b></div>' : '');
+  if(p) h += '<div class="actions">'+(p.phone?'<a class="btn sm" href="tel:'+esc(p.phone.replace(/[^\d+]/g,""))+'" data-act="contacted" data-id="'+p.id+'">📞 전화</a>':'')+'<button class="btn sm" data-act="msg" data-id="'+p.id+'">💬 메시지</button><button class="btn sm" data-act="openPerson" data-id="'+p.id+'">기도 카드 ›</button></div>';
+  if(!ev.online) h += '<label class="f">이 일을 위한 기도</label><div class="small muted">준비하는 형제들, 오는 사람들, 그날 주실 말씀을 위해.</div>';
+  h += '<div class="actions"><button class="btn sm cppray'+(did?' on':'')+'" data-act="cpPray" data-id="'+id+'" data-sheet="1">'+(did?'오늘 기도함 ✓':'🙏 오늘 기도함')+'</button></div>';
+  h += '<label class="f">🌿 응답 · 감사 기록 <span class="tiny muted">(연말 "돌아보기"에 모입니다)</span></label><textarea id="cpLogIn" placeholder="'+(ev.s && ev.s>t ? '다녀온 뒤 적어 두세요' : '어떤 은혜를 주셨나요?')+'">'+esc(lg?lg.text:"")+'</textarea>'+
+    '<div class="actions"><button class="btn primary" data-act="cpLogSave" data-id="'+id+'">저장</button></div>';
+  if(!ev.online) h += '<label class="f">날짜 '+(ev.s?'바꾸기':'정하기')+' <span class="tiny muted">'+(ev.month?'(시작일)':'')+'</span></label><div class="row" style="gap:8px"><input type="date" id="cpDateIn" value="'+esc(ev.s||"")+'" style="flex:1"><button class="btn sm" data-act="cpDateSave" data-id="'+id+'">바꾸기</button>'+((S.settings.cpOver||{})[id]?'<button class="btn sm" data-act="cpDateReset" data-id="'+id+'">원래대로</button>':'')+'</div>';
+  if(ev.s) h += '<div class="actions" style="margin-top:14px"><button class="btn block" data-act="cpIcsOne" data-id="'+id+'">📲 이 일정만 캘린더에 넣기</button></div>';
+  openSheet("📅 지구 일정", h);
+}
+
+/* ---------- 휴대폰 캘린더(.ics) ---------- */
+function cpIcsText(list){
+  var esc2 = function(s){ return String(s||"").replace(/\\/g,"\\\\").replace(/;/g,"\\;").replace(/,/g,"\\,").replace(/\n/g,"\\n"); };
+  var dd = function(d){ return d.replace(/-/g,""); }, now = new Date().toISOString().replace(/[-:]/g,"").replace(/\.\d+/,"");
+  var v = CP.vision || {}, out = ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//swgido//churchplan//KO","CALSCALE:GREGORIAN","METHOD:PUBLISH","X-WR-CALNAME:"+esc2(CP.name+" "+CP.year),"X-WR-TIMEZONE:Asia/Seoul"];
+  list.forEach(function(ev){
+    if(!ev.s) return;
+    out.push("BEGIN:VEVENT","UID:"+CP.year+"-"+ev.id+"@swgido","DTSTAMP:"+now);
+    if(ev.online){
+      var tm = (ev.time||"20:00").replace(":",""), h2 = String(Number(tm.slice(0,2))+2).padStart(2,"0")+tm.slice(2);
+      out.push("DTSTART;TZID=Asia/Seoul:"+dd(ev.s)+"T"+tm+"00","DTEND;TZID=Asia/Seoul:"+dd(ev.s)+"T"+h2+"00");
+    } else out.push("DTSTART;VALUE=DATE:"+dd(ev.s),"DTEND;VALUE=DATE:"+dd(addDays(ev.e||ev.s,1)));
+    out.push("SUMMARY:"+esc2("["+(CP.short||"지구")+"] "+(ev.online?"💻 ":"")+ev.t+(ev.who?" ("+ev.who+")":"")),
+      "DESCRIPTION:"+esc2((v.title?v.title+" · "+v.theme:"")+(ev.who?"\n담당 "+ev.who:"")+"\n쉬지 않는 기도 앱에서 이 일을 위해 기도하세요"),"TRANSP:TRANSPARENT");
+    if(!ev.month) out.push("BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:"+esc2(ev.t),"TRIGGER:"+(ev.online?"-PT1H":"-PT15H"),"END:VALARM");
+    out.push("END:VEVENT");
+  });
+  out.push("END:VCALENDAR");
+  return out.join("\r\n") + "\r\n";
+}
+function cpIcsGive(list, name){
+  var file = new File([cpIcsText(list)], name, {type:"text/calendar"});
+  openSheet("📲 휴대폰 캘린더에 넣기", '<div class="small">'+list.filter(function(e){ return e.s; }).length+'개 일정을 캘린더 파일로 만들었습니다.</div>'+
+    '<div class="actions" style="flex-direction:column;align-items:stretch"><button class="btn primary block" data-act="cpIcsSave">💾 내려받아 캘린더에 넣기</button><button class="btn block" data-act="cpIcsShare">📤 보내기 (카톡·다른 기기)</button></div>'+
+    '<div class="tiny muted" style="margin-top:10px"><b>갤럭시</b>: 내려받은 뒤 화면 위 알림(또는 내 파일 → 다운로드)에서 파일을 누르면 "삼성 캘린더"가 열립니다. "가져오기/추가"를 누르면 끝입니다. 행사 전날 오전 9시에 알림이 옵니다.<br><b>아이폰</b>: 파일을 누르면 "모두 추가"가 나옵니다.<br>일정이 바뀌어 다시 넣으면 같은 일정은 새로 고쳐집니다(캘린더에 따라 겹칠 수 있음).</div>');
+  UI.cpFile = file;
+}
+function cpScrollPlan(){ var b=$("#cpPlanBody"); if(b) b.innerHTML = cpPlanHtml(); }
+var CP_ACT = {
+  cpPlan: function(){ cpPlanSheet(); },
+  cpOpen: function(b){ cpEventSheet(b.dataset.id); },
+  cpToggleOnline: function(){ UI.cpShowOnline = !UI.cpShowOnline; cpScrollPlan(); },
+  cpPray: function(b){
+    var t = today(), L = log(t), k = "cp:"+b.dataset.id, i = L.prayed.indexOf(k);
+    if(i>=0) L.prayed.splice(i,1); else L.prayed.push(k);
+    save(); if(b.dataset.sheet){ cpEventSheet(b.dataset.id); } else render();
+    if(i<0) toast("기도했습니다 🙏");
+  },
+  cpLogSave: function(b){
+    var id = b.dataset.id, txt = ($("#cpLogIn").value||"").trim(), lg = cpLog(id), ev = cpEv(id);
+    if(!txt){ if(lg){ S.cplog = S.cplog.filter(function(x){ return x!==lg; }); save(); toast("기록을 지웠습니다"); } closeSheet(); render(); return; }
+    if(lg){ lg.text = txt; lg.date = today(); } else S.cplog.push({id:"cl-"+CP.year+"-"+id, ev:id, year:CP.year, title:ev?ev.t:"", date:today(), text:txt});
+    save(); closeSheet(); render(); toast("🌿 기록했습니다");
+  },
+  cpDateSave: function(b){
+    var d = $("#cpDateIn").value; if(!/^\d{4}-\d{2}-\d{2}$/.test(d)) return toast("날짜를 골라 주세요");
+    S.settings.cpOver = Object.assign({}, S.settings.cpOver||{}); S.settings.cpOver[b.dataset.id] = d; save(); cpEventSheet(b.dataset.id); render(); toast("날짜를 바꿨습니다");
+  },
+  cpDateReset: function(b){ S.settings.cpOver = Object.assign({}, S.settings.cpOver||{}); delete S.settings.cpOver[b.dataset.id]; save(); cpEventSheet(b.dataset.id); render(); },
+  cpOnline: function(){
+    cpReady(); var on = CP.online || {}, my = S.settings.cpOnline || {}, st = my.start || on.start || "", tm = my.time || on.time || "20:00";
+    openSheet("💻 "+(on.t||"온라인모임"), '<div class="small">'+esc(on.note||"2주에 한 번")+'. 첫 모임 날짜를 고르면 '+CP.year+'년 끝까지 2주 간격으로 채워집니다.</div>'+
+      (on.start && !my.start ? '<div class="banner">지구에서 정한 날짜가 들어 있습니다: '+esc(cpMD(on.start))+'부터</div>' : '')+
+      '<label class="f">첫 모임 날짜</label><input type="date" id="cpOnStart" value="'+esc(st)+'" min="'+CP.year+'-01-01" max="'+CP.year+'-12-31">'+
+      '<label class="f">시각</label><input type="time" id="cpOnTime" value="'+esc(tm)+'">'+
+      '<div class="actions"><button class="btn primary" data-act="cpOnlineSave">저장</button>'+(my.start?'<button class="btn" data-act="cpOnlineClear">미정으로 되돌리기</button>':'')+'</div>');
+  },
+  cpOnlineSave: function(){
+    var d = $("#cpOnStart").value, tm = $("#cpOnTime").value || "20:00";
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(d)) return toast("첫 모임 날짜를 골라 주세요");
+    S.settings.cpOnline = {start:d, time:tm}; save();
+    var n = cpEvents().filter(function(e){ return e.online; }).length;
+    toast((parseYmd(d).getDay()!==2 ? "화요일이 아니지만 " : "")+"격주 "+n+"회를 넣었습니다"); cpPlanSheet(); render();
+  },
+  cpOnlineClear: function(){ delete S.settings.cpOnline; S.settings.cpOnline = null; save(); cpPlanSheet(); render(); },
+  cpIcs: function(){ cpIcsGive(cpEvents(), CP.name.replace(/\s+/g,"")+"_"+CP.year+"_일정.ics"); },
+  cpIcsOne: function(b){ var ev = cpEv(b.dataset.id); if(ev) cpIcsGive([ev], (ev.t.replace(/[\\\/:*?"<>|,\s]+/g,"_"))+".ics"); },
+  cpIcsSave: function(){ var f = UI.cpFile; if(!f) return; var a=document.createElement("a"); a.href=URL.createObjectURL(f); a.download=f.name; document.body.appendChild(a); a.click(); a.remove(); toast("내려받았습니다 · 알림에서 파일을 누르세요"); },
+  cpIcsShare: function(){
+    var f = UI.cpFile; if(!f) return; var can=false; try{ can=!!(navigator.canShare && navigator.canShare({files:[f]})); }catch(e){}
+    if(can) navigator.share({files:[f]}).then(function(){ closeSheet(); }).catch(function(e){ if(!e || e.name!=="AbortError") CP_ACT.cpIcsSave(); });
+    else CP_ACT.cpIcsSave();
+  }
+};
+Object.assign(ACT, CP_ACT);
+/* 찾기에 넣을 줄 */
+function cpSearchRows(q){
+  return cpEvents().filter(function(ev){ var lg=cpLog(ev.id); return !ev.online && srHit([ev.t, ev.who, ev.tbd, lg?lg.text:""].join(" "), q); })
+    .map(function(ev){ var lg=cpLog(ev.id); return '<div class="srrow"><div class="srmain" data-act="cpOpen" data-id="'+ev.id+'"><div class="tiny muted">'+esc(cpWhen(ev))+(ev.who?' · '+srMark(ev.who,q):'')+'</div><div>'+srMark(ev.t,q)+'</div>'+(lg && srHit(lg.text,q)?'<div class="small muted">🌿 '+srMark(lg.text,q,60)+'</div>':'')+'</div></div>'; });
+}
+
 /* 카카오톡 등에서 "공유 → 쉬지 않는 기도"로 들어온 글 */
 (function(){ try{
   var q = new URLSearchParams(location.search);
