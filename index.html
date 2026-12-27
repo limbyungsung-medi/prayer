@@ -460,7 +460,7 @@ input[type=search]{background:var(--bg); border:1px solid var(--accent);}
 
 <script>
 "use strict";
-var APP_VERSION = "2026-12-27-2";
+var APP_VERSION = "2026-12-27-3";
 var KEY = "swgido.v1";
 
 /* ============ 날짜 ============ */
@@ -3517,19 +3517,25 @@ function cpSearchRows(q){
     .map(function(ev){ var lg=cpLog(ev.id); return '<div class="srrow"><div class="srmain" data-act="cpOpen" data-id="'+ev.id+'"><div class="tiny muted">'+esc(cpWhen(ev))+(ev.who?' · '+srMark(ev.who,q):'')+'</div><div>'+srMark(ev.t,q)+'</div>'+(lg && srHit(lg.text,q)?'<div class="small muted">🌿 '+srMark(lg.text,q,60)+'</div>':'')+'</div></div>'; });
 }
 
-/* ---------- 휴대폰 뒤로가기: 창 닫기 → 오늘 탭 → 한 번 더 누르면 나가기 ---------- */
-var BACK = {armed:false, timer:0};
-function backGuard(){ try{ if(!(history.state && history.state.swg)) history.pushState({swg:1}, ""); }catch(e){} }
+/* ---------- 휴대폰 뒤로가기: 창 닫기 → 오늘 탭 → 한 번 더 누르면 나가기 ----------
+   브라우저는 사용자가 화면을 누르지 않은 채 쌓은 기록을 건너뛰므로,
+   화면을 누를 때마다 "뒤로가기 받침"을 4칸까지 미리 채워 둔다. */
+var BACK = {jump:false, max:4};
+function backDepth(){ return (history.state && history.state.swgd) || 0; }
+function backFill(){
+  try{ var ua = navigator.userActivation; if(ua && !ua.isActive) return;
+    for(var d = backDepth(); d < BACK.max; d++) history.pushState({swgd:d+1}, "");
+  }catch(e){}
+}
+["click","touchend","keydown"].forEach(function(t){ document.addEventListener(t, backFill, true); });
 window.addEventListener("popstate", function(){
-  if(BACK.armed){ if(history.state && history.state.swg) history.back(); return; }
-  if(document.getElementById("ov")){ closeSheet(); backGuard(); return; }
-  if(UI.open){ UI.open = null; render(); backGuard(); return; }
-  if(UI.tab !== "today"){ UI.tab = "today"; UI.open = null; render(); window.scrollTo(0,0); backGuard(); return; }
-  BACK.armed = true; toast("한 번 더 누르면 앱을 닫습니다");
-  clearTimeout(BACK.timer); BACK.timer = setTimeout(function(){ BACK.armed = false; backGuard(); }, 2500);
+  if(BACK.jump){ BACK.jump = false; return; }
+  if(document.getElementById("ov")){ closeSheet(); return; }
+  if(UI.open){ UI.open = null; render(); return; }
+  if(UI.tab !== "today"){ UI.tab = "today"; UI.open = null; render(); window.scrollTo(0,0); return; }
+  toast("한 번 더 누르면 앱을 닫습니다");
+  var d = backDepth(); if(d > 0){ BACK.jump = true; history.go(-d); }
 });
-window.addEventListener("load", function(){ setTimeout(backGuard, 600); });
-window.addEventListener("pageshow", function(e){ if(e.persisted){ BACK.armed = false; backGuard(); } });
 /* 카카오톡 등에서 "공유 → 쉬지 않는 기도"로 들어온 글 */
 (function(){ try{
   var q = new URLSearchParams(location.search);
