@@ -435,7 +435,7 @@ input[type=search]{background:var(--bg); border:1px solid var(--accent);}
 .cplist .li{align-items:flex-start;gap:12px;cursor:pointer;}
 .cpdate{flex:none;width:104px;font-size:14px;line-height:1.4;color:var(--muted);padding-top:2px;font-variant-numeric:tabular-nums;}
 .cppast{opacity:.55;}
-.cpnow{box-shadow:inset 3px 0 0 var(--accent);}
+.cpnow{box-shadow:inset 3px 0 0 var(--accent);padding-left:12px !important;}
 </style>
 </head>
 <body>
@@ -460,7 +460,7 @@ input[type=search]{background:var(--bg); border:1px solid var(--accent);}
 
 <script>
 "use strict";
-var APP_VERSION = "2026-12-26-1";
+var APP_VERSION = "2026-12-27-1";
 var KEY = "swgido.v1";
 
 /* ============ 날짜 ============ */
@@ -521,7 +521,7 @@ var KINDS = ["groups","people","items","notes","promises","oat","reviews","qt","
 var LOCAL_SETTINGS = ["theme","short","lastBackup","sync","started"];
 var SNAP = null;
 function recJson(r){ var o={}; Object.keys(r).forEach(function(k){ if(k!=="mt") o[k]=r[k]; }); return JSON.stringify(o); }
-function sharedSettings(st){ return {cap:st.cap, tpl:st.tpl, readPlan:st.readPlan||"auto", cpOver:st.cpOver||{}, cpOnline:st.cpOnline||null}; }
+function sharedSettings(st){ return {cap:st.cap, tpl:st.tpl, readPlan:st.readPlan||"auto", cpOver:st.cpOver||{}, cpOnline:st.cpOnline||null, cpTue:st.cpTue||"both"}; }
 function snapshot(fillMissing){
   var now = Date.now(), cur = {};
   KINDS.forEach(function(kind){ S[kind].forEach(function(r){ if(fillMissing && !r.mt) r.mt = now; cur[kind+":"+r.id] = recJson(r); }); });
@@ -584,7 +584,7 @@ function mergeInto(R){
     S.logs[d] = L;
   });
   mergeExt(R.ext);
-  if(R.settings && (R.settings.smt||0) > (S.settings.smt||0)){ S.settings.cap = R.settings.cap || S.settings.cap; S.settings.tpl = Object.assign({}, S.settings.tpl, R.settings.tpl||{}); ["readPlan","cpOver","cpOnline"].forEach(function(k){ if(k in R.settings) S.settings[k] = R.settings[k]; }); S.settings.smt = R.settings.smt; }
+  if(R.settings && (R.settings.smt||0) > (S.settings.smt||0)){ S.settings.cap = R.settings.cap || S.settings.cap; S.settings.tpl = Object.assign({}, S.settings.tpl, R.settings.tpl||{}); ["readPlan","cpOver","cpOnline","cpTue"].forEach(function(k){ if(k in R.settings) S.settings[k] = R.settings[k]; }); S.settings.smt = R.settings.smt; }
   S.tomb = T;
   SNAP = snapshot(false);
   try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){}
@@ -3295,44 +3295,11 @@ load(); if(harvestExt()) save({noSync:true}); seedQtPlan(); if(dedupeGroups()) s
    S.cplog  : 행사마다 남긴 응답·감사 기록 {id:"cl-행사id", ev, date, text}  (기기 간 동기화)
    S.settings.cpOver   : 내가 바꾼 행사 날짜 {행사id: "YYYY-MM-DD"}
    S.settings.cpOnline : 격주 온라인모임 첫 날짜·시각 {start, time} (지구에서 정해지기 전 내가 넣는 값) */
-function cpSeed(){ return {
-  year: 2027, name: "서울ST-A지구", short: "ST-A",
-  vision: { title: "비전2027", theme: "동행(同行)", verses: ["사54:1-3", "슥8:23", "미6:8", "살전5:10"], emphasis: "ETWG, Character, Teamwork" },
-  events: [
-    {id:"e01", s:"2027-01-01", t:"팀별 여호수아기도"},
-    {id:"e02", s:"2027-01-01", e:"2027-02-28", month:true, t:"WTP", who:"이종훈"},
-    {id:"e03", s:"2027-02-06", t:"일꾼수양회", who:"황재혁"},
-    {id:"e04", s:"2027-02-19", e:"2027-02-20", t:"청소년 수양회", who:"장유진"},
-    {id:"e05", s:"2027-03-01", t:"ETWG, 기도간증모임"},
-    {id:"e06", s:"2027-04-30", e:"2027-05-01", t:"캠퍼스 캠프", who:"김휘"},
-    {id:"e07", s:"2027-05-03", t:"직장인 수양회", who:"김영민"},
-    {id:"e08", s:"2027-05-05", t:"팀별활동"},
-    {id:"e09", s:"2027-05-13", t:"커플모임", who:"이덕현"},
-    {id:"e10", s:"2027-07-01", e:"2027-08-31", month:true, t:"STP", who:"제니쉬"},
-    {id:"e11", s:"2027-07-19", t:"ETWG (기도간증모임)"},
-    {id:"e12", s:"2027-07-29", e:"2027-08-01", t:"여름수양회", who:"한광수"},
-    {id:"e13", s:"2027-08-16", t:"ST 스포츠", who:"배정환"},
-    {id:"e14", s:"2027-09-16", t:"일꾼 수양회", who:"임상훈"},
-    {id:"e15", s:"2027-10-04", t:"스포츠 또는 등산교제", who:"조항석"},
-    {id:"e16", s:"2027-10-11", t:"성경공부 인도자 세미나", who:"박형복"},
-    {id:"e17", s:"", month10:true, tbd:"10월 성경공부 9주차", t:"암송대회", who:"박종석"},
-    {id:"e18", s:"2027-11-20", t:"팀리더 리트릿", who:"강용모"},
-    {id:"e19", s:"2027-12-18", t:"크리스마스 교제", who:"김상훈"},
-    {id:"g1", s:"2027-01-02", t:"전체그룹리더모임", who:"손주익", rep:true},
-    {id:"g2", s:"2027-04-03", t:"전체그룹리더모임", who:"손주익", rep:true},
-    {id:"g3", s:"2027-07-03", t:"전체그룹리더모임", who:"손주익", rep:true},
-    {id:"g4", s:"2027-12-04", t:"전체그룹리더모임", who:"손주익", rep:true},
-    {id:"b1", s:"2027-03-06", t:"BB모임", who:"심재철", rep:true},
-    {id:"b2", s:"2027-06-06", t:"BB모임", who:"심재철", rep:true},
-    {id:"b3", s:"2027-09-04", t:"BB모임", who:"심재철", rep:true},
-    {id:"b4", s:"2027-11-06", t:"BB모임", who:"심재철", rep:true}
-  ],
-  online: { t:"온라인모임", note:"2주에 한 번 화요일 저녁", every:14, start:"", time:"20:00" }
-}; }
+function cpSeed(){ return {"year": 2027, "name": "서울ST-A지구", "short": "ST-A", "vision": {"title": "비전2027", "theme": "동행(同行)", "verses": ["사54:1-3", "슥8:23", "미6:8", "살전5:10"], "emphasis": "ETWG, Character, Teamwork"}, "events": [{"id": "e01", "s": "2027-01-01", "t": "팀별 여호수아기도"}, {"id": "e02", "s": "2027-01-01", "e": "2027-02-28", "month": true, "t": "WTP", "who": "이종훈"}, {"id": "e03", "s": "2027-02-06", "t": "일꾼수양회", "who": "황재혁"}, {"id": "e04", "s": "2027-02-19", "e": "2027-02-20", "t": "청소년 수양회", "who": "장유진"}, {"id": "e05", "s": "2027-03-01", "t": "ETWG, 기도간증모임"}, {"id": "e06", "s": "2027-04-30", "e": "2027-05-01", "t": "캠퍼스 캠프", "who": "김휘"}, {"id": "e07", "s": "2027-05-03", "t": "직장인 수양회", "who": "김영민"}, {"id": "e08", "s": "2027-05-05", "t": "팀별활동"}, {"id": "e09", "s": "2027-05-13", "t": "커플모임", "who": "이덕현"}, {"id": "e10", "s": "2027-07-01", "e": "2027-08-31", "month": true, "t": "STP", "who": "제니쉬"}, {"id": "e11", "s": "2027-07-19", "t": "ETWG (기도간증모임)"}, {"id": "e12", "s": "2027-07-29", "e": "2027-08-01", "t": "여름수양회", "who": "한광수"}, {"id": "e13", "s": "2027-08-16", "t": "ST 스포츠", "who": "배정환"}, {"id": "e14", "s": "2027-09-16", "t": "일꾼 수양회", "who": "임상훈"}, {"id": "e15", "s": "2027-10-04", "t": "스포츠 또는 등산교제", "who": "조항석"}, {"id": "e16", "s": "2027-10-11", "t": "성경공부 인도자 세미나", "who": "박형복"}, {"id": "e17", "s": "", "month10": true, "tbd": "10월 성경공부 9주차", "t": "암송대회", "who": "박종석"}, {"id": "e18", "s": "2027-11-20", "t": "팀리더 리트릿", "who": "강용모"}, {"id": "e19", "s": "2027-12-18", "t": "크리스마스 교제", "who": "김상훈"}, {"id": "g1", "s": "2027-01-02", "t": "전체그룹리더모임", "who": "손주익", "rep": true}, {"id": "g2", "s": "2027-04-03", "t": "전체그룹리더모임", "who": "손주익", "rep": true}, {"id": "g3", "s": "2027-07-03", "t": "전체그룹리더모임", "who": "손주익", "rep": true}, {"id": "g4", "s": "2027-12-04", "t": "전체그룹리더모임", "who": "손주익", "rep": true}, {"id": "b1", "s": "2027-03-06", "t": "BB모임", "who": "심재철", "rep": true}, {"id": "b2", "s": "2027-06-05", "t": "BB모임", "who": "심재철", "rep": true}, {"id": "b3", "s": "2027-09-04", "t": "BB모임", "who": "심재철", "rep": true}, {"id": "b4", "s": "2027-11-06", "t": "BB모임", "who": "심재철", "rep": true}, {"id": "tl01", "s": "2027-01-30", "t": "전체 팀리더모임", "rep": true}, {"id": "tl02", "s": "2027-02-27", "t": "전체 팀리더모임", "rep": true}, {"id": "tl03", "s": "2027-03-27", "t": "전체 팀리더모임", "rep": true}, {"id": "tl04", "s": "2027-04-24", "t": "전체 팀리더모임", "rep": true}, {"id": "tl05", "s": "2027-05-29", "t": "전체 팀리더모임", "rep": true}, {"id": "tl06", "s": "2027-06-26", "t": "전체 팀리더모임", "rep": true}, {"id": "tl07", "s": "2027-07-31", "t": "전체 팀리더모임", "rep": true}, {"id": "tl08", "s": "2027-08-28", "t": "전체 팀리더모임", "rep": true}, {"id": "tl09", "s": "2027-09-25", "t": "전체 팀리더모임", "rep": true}, {"id": "tl10", "s": "2027-10-30", "t": "전체 팀리더모임", "rep": true}, {"id": "tl11", "s": "2027-11-27", "t": "전체 팀리더모임", "rep": true}, {"id": "tl12", "s": "2027-12-25", "t": "전체 팀리더모임", "rep": true}, {"id": "tu0105", "s": "2027-01-05", "t": "캠퍼스모임", "grp": "campus", "tue": true, "rep": true, "sub": "화요일 저녁"}, {"id": "tu0112", "s": "2027-01-12", "t": "직장인모임", "grp": "work", "tue": true, "rep": true, "sub": "화요일 저녁"}, {"id": "tu0119", "s": "2027-01-19", "t": "캠퍼스모임", "grp": "campus", "tue": true, "rep": true, "sub": "화요일 저녁"}, {"id": "tu0126", "s": "2027-01-26", "t": "직장인모임", "grp": "work", "tue": true, "rep": true, "sub": "화요일 저녁"}, {"id": "tu0202", "s": "2027-02-02", "t": "캠퍼스모임", "grp": "campus", "tue": true, "rep": true, "sub": "화요일 저녁"}, {"id": "tu0209", "s": "2027-02-09", "t": "직장인모임", "grp": "work", "tue": true, "rep": true, "sub": "화요일 저녁"}, {"id": "tu0216", "s": "2027-02-16", "t": "캠퍼스모임", "grp": "campus", "tue": true, "rep": true, "sub": "화요일 저녁"}, {"id": "tu0223", "s": "2027-02-23", "t": "직장인모임", "grp": "work", "tue": true, "rep": true, "sub": "화요일 저녁"}, {"id": "tu0302", "s": "2027-03-02", "t": "캠퍼스모임", "grp": "campus", "tue": true, "rep": true, "sub": "화요일 저녁"}, {"id": "tu0309", "s": "2027-03-09", "t": "직장인모임", "grp": "work", "tue": true, "rep": true, "sub": "화요일 저녁"}, {"id": "tu0316", "s": "2027-03-16", "t": "캠퍼스모임", "grp": "campus", "tue": true, "rep": true, "sub": "화요일 저녁"}, {"id": "tu0323", "s": "2027-03-23", "t": "직장인모임", "grp": "work", "tue": true, "rep": true, "sub": "화요일 저녁"}, {"id": "tu0406", "s": "2027-04-06", "t": "캠퍼스모임", "grp": "campus", "tue": true, "rep": true, "sub": "화요일 저녁"}, {"id": "tu0413", "s": "2027-04-13", "t": "직장인모임", "grp": "work", "tue": true, "rep": true, "sub": "화요일 저녁"}, {"id": "tu0420", "s": "2027-04-20", "t": "캠퍼스모임", "grp": "campus", "tue": true, "rep": true, "sub": "화요일 저녁"}, {"id": "tu0427", "s": "2027-04-27", "t": "직장인모임", "grp": "work", "tue": true, "rep": true, "sub": "화요일 저녁"}, {"id": "tu0504", "s": "2027-05-04", "t": "캠퍼스모임", "grp": "campus", "tue": true, "rep": true, "sub": "화요일 저녁"}, {"id": "tu0511", "s": "2027-05-11", "t": "직장인모임", "grp": "work", "tue": true, "rep": true, "sub": "화요일 저녁"}, {"id": "tu0518", "s": "2027-05-18", "t": "캠퍼스모임", "grp": "campus", "tue": true, "rep": true, "sub": "화요일 저녁"}, {"id": "tu0525", "s": "2027-05-25", "t": "직장인모임", "grp": "work", "tue": true, "rep": true, "sub": "화요일 저녁"}, {"id": "tu0601", "s": "2027-06-01", "t": "캠퍼스모임", "grp": "campus", "tue": true, "rep": true, "sub": "화요일 저녁"}, {"id": "tu0608", "s": "2027-06-08", "t": "직장인모임", "grp": "work", "tue": true, "rep": true, "sub": "화요일 저녁"}, {"id": "tu0615", "s": "2027-06-15", "t": "캠퍼스모임", "grp": "campus", "tue": true, "rep": true, "sub": "화요일 저녁"}, {"id": "tu0622", "s": "2027-06-22", "t": "직장인모임", "grp": "work", "tue": true, "rep": true, "sub": "화요일 저녁"}, {"id": "tu0706", "s": "2027-07-06", "t": "캠퍼스모임", "grp": "campus", "tue": true, "rep": true, "sub": "화요일 저녁"}, {"id": "tu0713", "s": "2027-07-13", "t": "직장인모임", "grp": "work", "tue": true, "rep": true, "sub": "화요일 저녁"}, {"id": "tu0720", "s": "2027-07-20", "t": "캠퍼스모임", "grp": "campus", "tue": true, "rep": true, "sub": "화요일 저녁"}, {"id": "tu0727", "s": "2027-07-27", "t": "직장인모임", "grp": "work", "tue": true, "rep": true, "sub": "화요일 저녁"}, {"id": "tu0803", "s": "2027-08-03", "t": "캠퍼스모임", "grp": "campus", "tue": true, "rep": true, "sub": "화요일 저녁"}, {"id": "tu0810", "s": "2027-08-10", "t": "직장인모임", "grp": "work", "tue": true, "rep": true, "sub": "화요일 저녁"}, {"id": "tu0817", "s": "2027-08-17", "t": "캠퍼스모임", "grp": "campus", "tue": true, "rep": true, "sub": "화요일 저녁"}, {"id": "tu0824", "s": "2027-08-24", "t": "직장인모임", "grp": "work", "tue": true, "rep": true, "sub": "화요일 저녁"}, {"id": "tu0907", "s": "2027-09-07", "t": "캠퍼스모임", "grp": "campus", "tue": true, "rep": true, "sub": "화요일 저녁"}, {"id": "tu0914", "s": "2027-09-14", "t": "직장인모임", "grp": "work", "tue": true, "rep": true, "sub": "화요일 저녁"}, {"id": "tu0921", "s": "2027-09-21", "t": "캠퍼스모임", "grp": "campus", "tue": true, "rep": true, "sub": "화요일 저녁"}, {"id": "tu0928", "s": "2027-09-28", "t": "직장인모임", "grp": "work", "tue": true, "rep": true, "sub": "화요일 저녁"}, {"id": "tu1005", "s": "2027-10-05", "t": "캠퍼스모임", "grp": "campus", "tue": true, "rep": true, "sub": "화요일 저녁"}, {"id": "tu1012", "s": "2027-10-12", "t": "직장인모임", "grp": "work", "tue": true, "rep": true, "sub": "화요일 저녁"}, {"id": "tu1019", "s": "2027-10-19", "t": "캠퍼스모임", "grp": "campus", "tue": true, "rep": true, "sub": "화요일 저녁"}, {"id": "tu1026", "s": "2027-10-26", "t": "직장인모임", "grp": "work", "tue": true, "rep": true, "sub": "화요일 저녁"}, {"id": "tu1102", "s": "2027-11-02", "t": "캠퍼스모임", "grp": "campus", "tue": true, "rep": true, "sub": "화요일 저녁"}, {"id": "tu1109", "s": "2027-11-09", "t": "직장인모임", "grp": "work", "tue": true, "rep": true, "sub": "화요일 저녁"}, {"id": "tu1116", "s": "2027-11-16", "t": "캠퍼스모임", "grp": "campus", "tue": true, "rep": true, "sub": "화요일 저녁"}, {"id": "tu1123", "s": "2027-11-23", "t": "직장인모임", "grp": "work", "tue": true, "rep": true, "sub": "화요일 저녁"}, {"id": "tu1207", "s": "2027-12-07", "t": "캠퍼스모임", "grp": "campus", "tue": true, "rep": true, "sub": "화요일 저녁"}, {"id": "tu1214", "s": "2027-12-14", "t": "직장인모임", "grp": "work", "tue": true, "rep": true, "sub": "화요일 저녁"}, {"id": "tu1221", "s": "2027-12-21", "t": "캠퍼스모임", "grp": "campus", "tue": true, "rep": true, "sub": "화요일 저녁"}, {"id": "tu1228", "s": "2027-12-28", "t": "직장인모임", "grp": "work", "tue": true, "rep": true, "sub": "화요일 저녁"}], "online": null, "confirmed": "2026-12-27"}; }
 var CP = null;
-function cpReady(){ if(CP) return CP; CP = cpSeed(); try{ var c = JSON.parse(localStorage.getItem("swgido.cp")||"null"); if(c && c.events && c.year >= CP.year) CP = c; }catch(e){} return CP; }
+function cpReady(){ if(CP) return CP; CP = cpSeed(); try{ var c = JSON.parse(localStorage.getItem("swgido.cp")||"null"); if(c && c.events && c.year >= CP.year && (c.confirmed||"") >= (CP.confirmed||"")) CP = c; }catch(e){} return CP; }
 try{ fetch("./churchplan.json", {cache:"no-cache"}).then(function(r){ return r.ok ? r.json() : null; }).then(function(j){
-  if(!j || !Array.isArray(j.events) || !j.year || j.year < cpSeed().year) return;
+  if(!j || !Array.isArray(j.events) || !j.year || j.year < cpSeed().year || (j.confirmed||"") < (cpSeed().confirmed||"")) return;
   var ch = JSON.stringify(j) !== JSON.stringify(cpReady()); CP = j;
   try{ localStorage.setItem("swgido.cp", JSON.stringify(j)); }catch(e){}
   if(ch && typeof render==="function" && !document.getElementById("ov")) render();
@@ -3343,13 +3310,15 @@ function cpMD(d){ var x=parseYmd(d); return (x.getMonth()+1)+"/"+x.getDate()+"("
 /* 내가 바꾼 날짜·온라인모임까지 합친 올해 일정 (날짜순) */
 function cpEvents(){
   cpReady(); var over = S.settings.cpOver || {}, out = [];
+  var tf = S.settings.cpTue || "both";
   (CP.events||[]).forEach(function(ev){
+    if(ev.tue && (tf==="none" || (tf!=="both" && ev.grp!==tf))) return;
     var e = Object.assign({}, ev), o = over[ev.id];
     if(o){ var len = ev.e && ev.s ? diff(ev.s, ev.e) : 0; e.s = o; e.e = len ? addDays(o, len) : ""; e.moved = true; }
     if(!e.e) e.e = e.s;
     out.push(e);
   });
-  var on = CP.online || null, my = S.settings.cpOnline;
+  var on = CP.online || null, my = on ? S.settings.cpOnline : null;
   var st = (my && my.start) || (on && on.start), tm = (my && my.time) || (on && on.time) || "20:00";
   if(on && st){
     var end = CP.year+"-12-31";
@@ -3392,8 +3361,8 @@ function cpTodayRows(t){
     if(!ev.s) return;
     var n = diff(t, ev.s);
     if(ev.month){ if(n>=0 && n<=7) up.push(ev); return; }          /* 두 달짜리는 시작 전 일주일만 */
-    if((n>=0 && n<=(ev.online?3:7)) || (ev.s<t && t<=ev.e)) up.push(ev);
-    else if(!ev.online){ var after = diff(ev.e, t); if(after>=1 && after<=3 && !cpLog(ev.id)) back.push(ev); }
+    if((n>=0 && n<=(ev.online||ev.tue?3:7)) || (ev.s<t && t<=ev.e)) up.push(ev);
+    else if(!ev.online && !ev.tue && !ev.rep){ var after = diff(ev.e, t); if(after>=1 && after<=3 && !cpLog(ev.id)) back.push(ev); }
   });
   return {up:up, back:back};
 }
@@ -3428,19 +3397,20 @@ function cpPlanHtml(){
   var on = CP.online;
   var h = cpVisionHtml() + '<div class="actions" style="flex-direction:column;align-items:stretch">'+
     '<button class="btn primary block" data-act="cpIcs">📲 휴대폰 캘린더에 모두 넣기</button>'+
-    (on ? '<button class="btn block" data-act="cpOnline"><span style="display:block;text-align:center;line-height:1.45">💻 '+esc(on.t)+' · '+(cpOnlineSet() ? '격주 '+cpEvents().filter(function(e){ return e.online; }).length+'회 · 고치기' : '날짜 정하기<br><span class="tiny" style="font-weight:500">아직 미정 · '+esc(on.note||"")+'</span>')+'</span></button>' : '')+'</div>';
+    (on ? '<button class="btn block" data-act="cpOnline"><span style="display:block;text-align:center;line-height:1.45">💻 '+esc(on.t)+' · '+(cpOnlineSet() ? '격주 '+cpEvents().filter(function(e){ return e.online; }).length+'회 · 고치기' : '날짜 정하기<br><span class="tiny" style="font-weight:500">아직 미정 · '+esc(on.note||"")+'</span>')+'</span></button>' : '')+'</div>'+
+    ((CP.events||[]).some(function(e){ return e.tue; }) ? '<div class="small" style="margin:10px 0 6px">화요일 저녁 모임 <span class="tiny muted">(첫째·셋째 캠퍼스, 둘째·넷째 직장인)</span></div><div class="row" style="gap:6px;flex-wrap:wrap">'+[["both","둘 다"],["campus","캠퍼스모임"],["work","직장인모임"],["none","안 보기"]].map(function(o){ var on2=(S.settings.cpTue||"both")===o[0]; return '<button class="btn sm'+(on2?' primary':'')+'" data-act="cpTue" data-v="'+o[0]+'">'+o[1]+'</button>'; }).join("")+'</div>' : '');
   var showOnline = UI.cpShowOnline;
   Object.keys(byM).map(Number).sort(function(a,b){ return a-b; }).forEach(function(m){
-    var rows = byM[m].filter(function(ev){ return !ev.online || showOnline; }), nOn = byM[m].filter(function(ev){ return ev.online; }).length;
-    h += '<div class="secttl" id="cpm'+m+'">'+m+'월'+(nOn && !showOnline ? ' <span class="tiny" style="font-weight:500">+ 온라인모임 '+nOn+'회</span>' : '')+'</div>';
+    var rows = byM[m].filter(function(ev){ return !(ev.online||ev.tue) || showOnline; }), nOn = byM[m].filter(function(ev){ return ev.online||ev.tue; }).length;
+    h += '<div class="secttl" id="cpm'+m+'">'+m+'월'+(nOn && !showOnline ? ' <span class="tiny" style="font-weight:500">+ 화요일 모임 '+nOn+'회</span>' : '')+'</div>';
     if(!rows.length) return;
     h += '<div class="card list cplist">'+rows.map(function(ev){
       var past = ev.s && ev.e < t, lg = cpLog(ev.id), now = ev.s && ev.s<=t && t<=ev.e;
-      return '<div class="li'+(past?' cppast':'')+(now?' cpnow':'')+'" data-act="cpOpen" data-id="'+ev.id+'"><div class="cpdate">'+esc(cpWhen(ev))+'</div><div style="flex:1;min-width:0"><div class="cpt">'+(ev.online?'💻 ':'')+esc(ev.t)+(ev.moved?' <span class="chip">날짜 바꿈</span>':'')+'</div>'+
+      return '<div class="li'+(past?' cppast':'')+(now?' cpnow':'')+'" data-act="cpOpen" data-id="'+ev.id+'"><div class="cpdate">'+esc(cpWhen(ev))+'</div><div style="flex:1;min-width:0"><div class="cpt">'+(ev.online?'💻 ':'')+esc(ev.t)+(ev.moved?' <span class="chip">날짜 바꿈</span>':'')+(ev.sub?' <span class="tiny muted" style="font-weight:500">'+esc(ev.sub)+'</span>':'')+'</div>'+
         (ev.who ? '<div class="small">'+cpWho(ev, true)+'</div>' : '')+(lg ? '<div class="small" style="color:var(--good)">🌿 '+esc(lg.text.slice(0,50))+(lg.text.length>50?'…':'')+'</div>' : '')+'</div>'+(past && !lg ? '<span class="tiny muted">지남</span>' : '')+'</div>';
     }).join("")+'</div>';
   });
-  if(on && cpOnlineSet()) h += '<div style="text-align:center;margin:8px 0"><button class="linkbtn small" data-act="cpToggleOnline">'+(showOnline?'온라인모임 접기':'온라인모임 날짜도 모두 보기')+'</button></div>';
+  if(evs.some(function(e){ return e.tue||e.online; })) h += '<div style="text-align:center;margin:8px 0"><button class="linkbtn small" data-act="cpToggleOnline">'+(showOnline?'화요일 모임 접기':'화요일 모임 날짜도 모두 보기')+'</button></div>';
   return h + '<div class="tiny muted" style="margin:12px 0 4px">행사를 누르면 담당 형제에게 연락하거나, 날짜를 바꾸거나, 응답을 적을 수 있습니다. 담당 형제가 "사람" 목록에 있으면 이름을 눌러 그분의 기도 카드로 갑니다.</div>';
 }
 function cpPlanSheet(){
@@ -3453,7 +3423,7 @@ function cpEventSheet(id){
   var ev = cpEv(id); if(!ev) return toast("일정을 찾을 수 없습니다");
   var t = today(), lg = cpLog(id), L = S.logs[t], did = L && (L.prayed||[]).indexOf("cp:"+id) >= 0, p = cpPersonByName(ev.who);
   var h = '<div class="tiny muted">'+esc(CP.name)+(ev.rep?' · 정기 모임':'')+'</div><div style="font-size:21px;font-weight:800;margin:2px 0 4px">'+(ev.online?'💻 ':'')+esc(ev.t)+'</div>'+
-    '<div class="small">'+esc(cpWhen(ev))+(ev.s && !ev.month && ev.s>=t ? ' · '+(diff(t,ev.s)===0?'오늘':diff(t,ev.s)+'일 남음') : '')+(ev.tbd && ev.s ? ' <span class="tiny muted">('+esc(ev.tbd)+')</span>' : '')+'</div>'+
+    '<div class="small">'+esc(cpWhen(ev))+(ev.sub?' · '+esc(ev.sub):'')+(ev.s && !ev.month && ev.s>=t ? ' · '+(diff(t,ev.s)===0?'오늘':diff(t,ev.s)+'일 남음') : '')+(ev.tbd && ev.s ? ' <span class="tiny muted">('+esc(ev.tbd)+')</span>' : '')+'</div>'+
     (ev.who ? '<div class="small" style="margin-top:6px">담당 <b>'+esc(ev.who)+'</b></div>' : '');
   if(p) h += '<div class="actions">'+(p.phone?'<a class="btn sm" href="tel:'+esc(p.phone.replace(/[^\d+]/g,""))+'" data-act="contacted" data-id="'+p.id+'">📞 전화</a>':'')+'<button class="btn sm" data-act="msg" data-id="'+p.id+'">💬 메시지</button><button class="btn sm" data-act="openPerson" data-id="'+p.id+'">기도 카드 ›</button></div>';
   if(!ev.online) h += '<label class="f">이 일을 위한 기도</label><div class="small muted">준비하는 형제들, 오는 사람들, 그날 주실 말씀을 위해.</div>';
@@ -3477,9 +3447,9 @@ function cpIcsText(list){
       var tm = (ev.time||"20:00").replace(":",""), h2 = String(Number(tm.slice(0,2))+2).padStart(2,"0")+tm.slice(2);
       out.push("DTSTART;TZID=Asia/Seoul:"+dd(ev.s)+"T"+tm+"00","DTEND;TZID=Asia/Seoul:"+dd(ev.s)+"T"+h2+"00");
     } else out.push("DTSTART;VALUE=DATE:"+dd(ev.s),"DTEND;VALUE=DATE:"+dd(addDays(ev.e||ev.s,1)));
-    out.push("SUMMARY:"+esc2("["+(CP.short||"지구")+"] "+(ev.online?"💻 ":"")+ev.t+(ev.who?" ("+ev.who+")":"")),
+    out.push("SUMMARY:"+esc2("["+(CP.short||"지구")+"] "+(ev.online?"💻 ":"")+ev.t+(ev.who?" ("+ev.who+")":"")+(ev.sub?" · "+ev.sub:"")),
       "DESCRIPTION:"+esc2((v.title?v.title+" · "+v.theme:"")+(ev.who?"\n담당 "+ev.who:"")+"\n쉬지 않는 기도 앱에서 이 일을 위해 기도하세요"),"TRANSP:TRANSPARENT");
-    if(!ev.month) out.push("BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:"+esc2(ev.t),"TRIGGER:"+(ev.online?"-PT1H":"-PT15H"),"END:VALARM");
+    if(!ev.month) out.push("BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:"+esc2(ev.t+(ev.sub?" ("+ev.sub+")":"")),"TRIGGER:"+(ev.online?"-PT1H":(ev.tue?"PT9H":"-PT15H")),"END:VALARM");
     out.push("END:VEVENT");
   });
   out.push("END:VCALENDAR");
@@ -3496,6 +3466,7 @@ function cpScrollPlan(){ var b=$("#cpPlanBody"); if(b) b.innerHTML = cpPlanHtml(
 var CP_ACT = {
   cpPlan: function(){ cpPlanSheet(); },
   cpOpen: function(b){ cpEventSheet(b.dataset.id); },
+  cpTue: function(b){ S.settings.cpTue = b.dataset.v; save(); cpScrollPlan(); render(); },
   cpToggleOnline: function(){ UI.cpShowOnline = !UI.cpShowOnline; cpScrollPlan(); },
   cpPray: function(b){
     var t = today(), L = log(t), k = "cp:"+b.dataset.id, i = L.prayed.indexOf(k);
@@ -3542,7 +3513,7 @@ var CP_ACT = {
 Object.assign(ACT, CP_ACT);
 /* 찾기에 넣을 줄 */
 function cpSearchRows(q){
-  return cpEvents().filter(function(ev){ var lg=cpLog(ev.id); return !ev.online && srHit([ev.t, ev.who, ev.tbd, lg?lg.text:""].join(" "), q); })
+  return cpEvents().filter(function(ev){ var lg=cpLog(ev.id); return !ev.online && !ev.tue && srHit([ev.t, ev.who, ev.tbd, lg?lg.text:""].join(" "), q); })
     .map(function(ev){ var lg=cpLog(ev.id); return '<div class="srrow"><div class="srmain" data-act="cpOpen" data-id="'+ev.id+'"><div class="tiny muted">'+esc(cpWhen(ev))+(ev.who?' · '+srMark(ev.who,q):'')+'</div><div>'+srMark(ev.t,q)+'</div>'+(lg && srHit(lg.text,q)?'<div class="small muted">🌿 '+srMark(lg.text,q,60)+'</div>':'')+'</div></div>'; });
 }
 
