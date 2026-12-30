@@ -425,6 +425,13 @@ input[type=search]{background:var(--bg); border:1px solid var(--accent);}
 .tl-b{flex:1; min-width:0; font-size:16px; line-height:1.5; word-break:break-all;}
 .tl-r{margin-top:6px; padding:8px 12px; border-radius:12px; background:var(--card2); font-size:15.5px;}
 .nyprev{text-align:center;}
+.nysteps{display:flex; align-items:center; justify-content:center; gap:8px; margin:2px 0 14px; font-size:14.5px; color:var(--muted);}
+.nysteps i{font-style:normal; color:var(--faint);}
+.nysteps .on{color:var(--accent); font-weight:800;}
+.nyfoot{position:sticky; bottom:calc(-20px - env(safe-area-inset-bottom)); background:var(--card); margin:16px -16px 0; padding:12px 16px calc(16px + env(safe-area-inset-bottom)); border-top:1px solid var(--line); display:flex; flex-direction:column; gap:8px;}
+.nyfoot .row .btn{justify-content:center; padding:12px 6px; white-space:nowrap;}
+.nyguide{margin-top:12px; padding:12px 14px; border-radius:12px; background:var(--accentSoft); font-size:15.5px;}
+.nygo{flex:none; background:#FEE500; color:#191919; border-radius:10px; padding:9px 13px; font-size:15px; font-weight:800;}
 .nyprev canvas{width:min(100%,300px); height:auto; border-radius:12px; box-shadow:0 6px 20px rgba(0,0,0,.28);}
 .nyprev.sm{flex:none; width:124px;}
 .nymulti{display:flex; gap:12px; margin-top:12px; align-items:flex-start;}
@@ -472,7 +479,7 @@ input[type=search]{background:var(--bg); border:1px solid var(--accent);}
 
 <script>
 "use strict";
-var APP_VERSION = "2026-12-30-1";
+var APP_VERSION = "2026-12-30-2";
 var KEY = "swgido.v1";
 
 /* ============ 날짜 ============ */
@@ -3345,6 +3352,8 @@ function nyCfg(sn){
 function nySent(pid, key){ for(var i=S.talks.length-1;i>=0;i--){ var t=S.talks[i]; if(t.pid===pid && t.kind==="card" && t.card===key) return t; } return null; }
 function nyToneOf(p, c){
   var g = p.groupId || "_";
+  if(p.cardTone) return p.cardTone;
+  if(p.circle==="daily") return "bl";   /* 매일 기도하는 가족 */
   return c.gt[g] || (/병원|직원|직장|회사|친척|처가|이웃|친구|동창/.test(gName(p.groupId)) ? "nb" : "bl");
 }
 function nyCallOf(p){ return p.cardCall || (/(님|께)$/.test(p.name) ? p.name.replace(/께$/,"") : p.name+"님"); }
@@ -3478,12 +3487,13 @@ function nyPaint(o){
 function nyReady(on){ document.querySelectorAll("[data-nyready]").forEach(function(b){ b.disabled = !on; }); }
 function nyFile(){ return new File([NYS.blob], "새해카드_"+(nySeason(today())||{year:""}).year+".jpg", {type:"image/jpeg"}); }
 
+function nySteps(n){ return '<div class="nysteps">'+["카드 꾸미기","받는 분","보내기"].map(function(x,i){ return '<span class="'+(i+1===n?"on":"")+'">'+(i+1)+' '+x+'</span>'; }).join("<i>›</i>")+'</div>'; }
 /* ---- 화면 1: 카드 꾸미기 ---- */
 function nyTone(){ return UI.nyTone || "bl"; }
 function nyHome(){
   var sn = nySeason(today()); if(!sn) return toast("새해 카드는 12월 20일부터 1월 20일까지, 설 카드는 설 일주일 전부터 열립니다");
   var c = nyCfg(sn), tone = nyTone(), x = c[tone];
-  openSheet("💌 "+sn.name, '<div class="nyprev"><canvas id="nyCv" width="1080" height="1350" aria-label="카드 미리보기"></canvas></div>'+
+  openSheet("💌 "+sn.name, nySteps(1)+'<div class="nyprev"><canvas id="nyCv" width="1080" height="1350" aria-label="카드 미리보기"></canvas></div>'+
     '<div class="nythumbs">'+NY_DESIGN.map(function(d){ return '<button type="button" data-act="nyDesign" data-v="'+d[0]+'" class="'+(c.d===d[0]?"on":"")+'"><canvas data-nyt="'+d[0]+'"></canvas><span>'+d[1]+'</span></button>'; }).join("")+'</div>'+
     '<label class="f">보내는 사람</label><input type="text" id="nyFrom" data-ny value="'+esc(c.from)+'" placeholder="예: 홍길동 드림">'+
     '<label class="f">인사말은 두 가지를 준비해 둡니다</label><div class="seg">'+NY_TONE.map(function(t){ return '<button data-act="nyTone" data-v="'+t[0]+'" class="'+(t[0]===tone?"on":"")+'">'+t[1]+'</button>'; }).join("")+'</div>'+
@@ -3491,7 +3501,7 @@ function nyHome(){
     '<label class="f">인사말</label><textarea id="nyText" data-ny style="min-height:130px">'+esc(x.text)+'</textarea>'+
     '<label class="f">말씀 (개역한글)</label><select id="nyV" data-ny><option value="">말씀 없이</option>'+NY_VERSES.map(function(v){ return '<option value="'+v[0]+'" '+(x.v===v[0]?"selected":"")+'>'+v[0]+' · '+esc(v[1].slice(0,20))+'…</option>'; }).join("")+'<option value="own" '+(x.v==="own"?"selected":"")+'>직접 적기</option></select>'+
     '<textarea id="nyVt" data-ny style="margin-top:8px;'+(x.v==="own"?"":"display:none")+'" placeholder="말씀과 장절을 적어 주세요">'+esc(x.vt||"")+'</textarea>'+
-    '<div class="actions"><button class="btn primary block" data-act="nyList">받는 분 고르기 ›</button></div>', function(){
+    '<div class="nyfoot"><button class="btn primary block" data-act="nyList">다음 · 이름 넣어 보내기 ›</button><div class="row"><button class="btn kk" style="flex:1.5" data-nyready disabled data-act="nySendHome">이름 없이 카톡 보내기</button><button class="btn" style="flex:1" data-nyready disabled data-act="nySave">사진 저장</button></div></div>', function(){
       nyPaint(nyData(sn, c, tone, "", ""));
       document.querySelectorAll("[data-nyt]").forEach(function(cv){ var o={d:cv.dataset.nyt, year:sn.year, title:x.title}; nyDraw(cv, o, .2); });
     });
@@ -3511,16 +3521,17 @@ function nyListRows(sn){
     h += '<div class="secttl">'+esc(gr.name)+' '+ps.length+'</div>'+ps.map(function(p){
       var t = nySent(p.id, sn.key);
       return '<button type="button" class="nyrow'+(multi && pick[p.id]?" on":"")+'" data-act="'+(multi?"nyTick":"nyOpen")+'" data-id="'+p.id+'">'+(multi?'<span class="nybox">'+(pick[p.id]?"✓":"")+'</span>':'')+'<span class="pn">'+esc(p.name)+'</span><span class="sp"></span>'+
-        (t ? '<span class="chip good">✓ '+fmtDate(t.date)+(t.reply?' · 답장':'')+'</span>' : (multi?'':'<span class="muted">›</span>'))+'</button>';
+        (t ? '<span class="chip good">✓ '+fmtDate(t.date)+(t.reply?' · 답장':'')+'</span>' : (multi?'':'<span class="nygo">카드 보내기 ›</span>'))+'</button>';
     }).join("");
   });
   return h || '<div class="empty" style="padding:16px 0">'+(S.people.length ? "해당하는 분이 없습니다." : "사람 탭에 먼저 이름을 넣어 주세요. 이름 없는 카드는 위의 \"여러 분께 한 장\"에서 바로 보낼 수 있습니다.")+'</div>';
 }
 function nyList(){
   var sn = nySeason(today()); if(!sn) return; var c = nyCfg(sn), multi = UI.nyMode==="multi", sent = S.people.filter(function(p){ return nySent(p.id, sn.key); }).length;
-  openSheet("받는 분 · 보낸 분 "+sent+"명", '<div class="seg"><button data-act="nyMode" data-v="one" class="'+(multi?"":"on")+'">한 분씩 (이름 넣어)</button><button data-act="nyMode" data-v="multi" class="'+(multi?"on":"")+'">여러 분께 한 장</button></div>'+
+  openSheet("받는 분 · 보낸 분 "+sent+"명", nySteps(2)+'<div class="seg"><button data-act="nyMode" data-v="one" class="'+(multi?"":"on")+'">한 분씩 (이름 넣어)</button><button data-act="nyMode" data-v="multi" class="'+(multi?"on":"")+'">여러 분께 한 장</button></div>'+
     (multi ? '<div class="nymulti"><div class="nyprev sm"><canvas id="nyCv" width="1080" height="1350"></canvas></div><div style="flex:1;min-width:0"><div class="seg" style="flex-direction:column">'+NY_TONE.map(function(t){ return '<button data-act="nyTone" data-v="'+t[0]+'" class="'+(t[0]===nyTone()?"on":"")+'">'+t[1]+'</button>'; }).join("")+'</div><div class="small muted" style="margin-top:8px">아래에서 받을 분을 표시하고 보내세요. 카카오톡 창에서도 같은 분들을 고르시면 됩니다.</div></div></div>'+
       '<div class="actions" style="margin-top:10px"><button class="btn kk block" data-nyready disabled data-act="nySendMulti" id="nySendM"></button></div><div class="actions" style="margin-top:8px"><button class="btn sm" data-nyready disabled data-act="nySave">💾 사진으로 저장</button><button class="btn sm" data-act="nyMarkMulti">✓ 보냄으로 표시</button></div>' : '')+
+    (multi ? '' : '<div class="nyguide">아래에서 받을 분의 <b>카드 보내기</b>를 누르면, 그분 이름이 들어간 카드와 카카오톡 단추가 나옵니다.</div>')+
     '<div class="row" style="margin-top:12px"><input type="text" id="nyQ" value="'+esc(UI.nyQ||"")+'" placeholder="이름 찾기" style="flex:1;min-width:0"><select id="nyG" style="flex:1;min-width:0"><option value="">모든 그룹</option>'+S.groups.map(function(g){ return '<option value="'+g.id+'" '+(UI.nyG===g.id?"selected":"")+'>'+esc(g.name)+'</option>'; }).join("")+'</select></div>'+
     '<label class="check"><input type="checkbox" id="nyLeft" '+(UI.nyLeft?"checked":"")+'>아직 안 보낸 분만 보기</label>'+
     '<div id="nyRows">'+nyListRows(sn)+'</div><div class="actions"><button class="btn" data-act="nyHome">‹ 카드 꾸미기로</button></div>', function(){
@@ -3534,12 +3545,12 @@ function nyCount(){ var b = $("#nySendM"), n = nyPicked().length; if(b) b.textCo
 function nyPerson(p){
   var sn = nySeason(today()); if(!sn || !p) return; var c = nyCfg(sn), t = nySent(p.id, sn.key);
   if(!UI.ny || UI.ny.pid !== p.id) UI.ny = {pid:p.id, tone:nyToneOf(p, c), call:nyCallOf(p), word:""};
-  openSheet("💌 "+p.name, (t ? '<div class="banner">✓ '+fmtDate(t.date)+'에 보낸 기록이 있습니다.</div>' : '')+
+  openSheet("💌 "+p.name, nySteps(3)+(t ? '<div class="banner">✓ '+fmtDate(t.date)+'에 보낸 기록이 있습니다.</div>' : '')+
     '<div class="nyprev"><canvas id="nyCv" width="1080" height="1350" aria-label="카드 미리보기"></canvas></div>'+
-    '<div class="seg" style="margin-top:12px">'+NY_TONE.map(function(x){ return '<button data-act="nyPTone" data-v="'+x[0]+'" class="'+(x[0]===UI.ny.tone?"on":"")+'">'+x[1]+'</button>'; }).join("")+'</div>'+
+    '<div class="actions"><button class="btn kk block" data-nyready disabled data-act="nySend">카카오톡으로 보내기</button></div>'+
+    '<div class="seg" style="margin-top:14px">'+NY_TONE.map(function(x){ return '<button data-act="nyPTone" data-v="'+x[0]+'" class="'+(x[0]===UI.ny.tone?"on":"")+'">'+x[1]+'</button>'; }).join("")+'</div>'+
     '<label class="f">호칭 (카드에 "○○께"로 들어갑니다)</label><input type="text" id="nyCall" data-nyp value="'+esc(UI.ny.call)+'">'+
     '<label class="f">이분께만 드리는 한마디 (선택)</label><textarea id="nyWord" data-nyp placeholder="예: 새로 시작하시는 일을 위해 기도하고 있습니다.">'+esc(UI.ny.word)+'</textarea>'+
-    '<div class="actions"><button class="btn kk block" data-nyready disabled data-act="nySend">카카오톡으로 보내기</button></div>'+
     '<div class="actions" style="margin-top:8px"><button class="btn" data-nyready disabled data-act="nySave">💾 사진으로 저장</button><button class="btn" data-act="nyMark">✓ 보냄으로 표시</button></div>'+
     '<div class="tiny muted" style="margin-top:8px">공유 창에서 카카오톡 → 받는 분을 고르세요. 보내면 "그분과의 이야기"에 저절로 남습니다.</div>'+
     '<div class="actions"><button class="btn" data-act="nyList">‹ 받는 분 목록</button></div>', function(){ nyPaint(nyData(sn, c, UI.ny.tone, UI.ny.call, UI.ny.word)); });
@@ -3558,7 +3569,7 @@ function nyShare(done){
 }
 function nyDonePerson(){
   var u = UI.ny, p = u && person(u.pid), sn = nySeason(today()); if(!p || !sn) return;
-  nyRecord(p, sn, u.tone, u.word); p.cardCall = u.call; UI.ny = null; save(); render(); nyList(); toast(p.name+" · 보낸 기록을 남겼습니다");
+  nyRecord(p, sn, u.tone, u.word); p.cardCall = u.call; p.cardTone = u.tone; UI.ny = null; save(); render(); nyList(); toast(p.name+" · 보낸 기록을 남겼습니다");
 }
 function nyDoneMulti(){
   var ps = nyPicked(), sn = nySeason(today()); if(!sn) return;
@@ -3573,7 +3584,8 @@ var NY_ACT = {
   nyMode:function(b){ UI.nyMode=b.dataset.v; UI.nyY=0; nyList(); },
   nyTick:function(b){ var k=b.dataset.id, on=!UI.nyPick[k]; if(on) UI.nyPick[k]=1; else delete UI.nyPick[k]; b.classList.toggle("on",on); b.querySelector(".nybox").textContent=on?"✓":""; nyCount(); },
   nyOpen:function(b){ if($("#nyRows")) nyKeepY(); nyPerson(person(b.dataset.id)); },
-  nyPTone:function(b){ var sn=nySeason(today()), c=nyCfg(sn), p=person(UI.ny.pid); UI.ny.tone=b.dataset.v; c.gt[p.groupId||"_"]=b.dataset.v; save(); b.parentNode.querySelectorAll("button").forEach(function(x){ x.classList.toggle("on", x===b); }); nyPaint(nyData(sn,c,UI.ny.tone,UI.ny.call,UI.ny.word)); },
+  nyPTone:function(b){ var sn=nySeason(today()), c=nyCfg(sn), p=person(UI.ny.pid); UI.ny.tone=b.dataset.v; if(p.circle!=="daily") c.gt[p.groupId||"_"]=b.dataset.v; save(); b.parentNode.querySelectorAll("button").forEach(function(x){ x.classList.toggle("on", x===b); }); nyPaint(nyData(sn,c,UI.ny.tone,UI.ny.call,UI.ny.word)); },
+  nySendHome:function(){ nyShare(function(){ UI.nyMode="multi"; UI.nyPick={}; UI.nyY=0; nyList(); toast("받으신 분을 표시하고 \"보냄으로 표시\"를 누르면 기록이 남습니다"); }); },
   nySend:function(){ nyShare(nyDonePerson); },
   nyMark:function(){ nyDonePerson(); },
   nySendMulti:function(){ nyShare(nyDoneMulti); },
@@ -3584,7 +3596,7 @@ var NY_ACT = {
 Object.assign(ACT, NY_ACT);
 document.addEventListener("input", function(e){
   var el = e.target, sn; if(!el || !el.matches) return;
-  if(el.matches("[data-ny]")){ NYS.n++; NYS.blob=null; clearTimeout(NYS.timer); NYS.timer=setTimeout(function(){ if(!$("#nyTitle")) return; nyRead(); save(); sn=nySeason(today()); nyPaint(nyData(sn,nyCfg(sn),nyTone(),"","")); }, 350); }
+  if(el.matches("[data-ny]")){ NYS.n++; NYS.blob=null; nyReady(false); clearTimeout(NYS.timer); NYS.timer=setTimeout(function(){ if(!$("#nyTitle")) return; nyRead(); save(); sn=nySeason(today()); nyPaint(nyData(sn,nyCfg(sn),nyTone(),"","")); }, 350); }
   else if(el.matches("[data-nyp]") && UI.ny){ UI.ny.call=val("nyCall").replace(/께$/,""); UI.ny.word=$("#nyWord").value.trim(); NYS.n++; NYS.blob=null; nyReady(false); clearTimeout(NYS.timer); NYS.timer=setTimeout(function(){ if(!UI.ny || !$("#nyWord")) return; sn=nySeason(today()); nyPaint(nyData(sn,nyCfg(sn),UI.ny.tone,UI.ny.call,UI.ny.word)); }, 350); }
   else if(el.id==="nyQ" || el.id==="nyG" || el.id==="nyLeft"){ UI.nyQ=val("nyQ"); UI.nyG=$("#nyG").value; UI.nyLeft=$("#nyLeft").checked; $("#nyRows").innerHTML=nyListRows(nySeason(today())); }
 });
