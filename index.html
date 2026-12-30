@@ -424,6 +424,18 @@ input[type=search]{background:var(--bg); border:1px solid var(--accent);}
 .tl-d{flex:none; width:52px; font-size:13.5px; color:var(--muted); padding-top:2px;}
 .tl-b{flex:1; min-width:0; font-size:16px; line-height:1.5; word-break:break-all;}
 .tl-r{margin-top:6px; padding:8px 12px; border-radius:12px; background:var(--card2); font-size:15.5px;}
+.nyprev{text-align:center;}
+.nyprev canvas{width:min(100%,300px); height:auto; border-radius:12px; box-shadow:0 6px 20px rgba(0,0,0,.28);}
+.nyprev.sm{flex:none; width:124px;}
+.nymulti{display:flex; gap:12px; margin-top:12px; align-items:flex-start;}
+.nythumbs{display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-top:14px;}
+.nythumbs button{border:2px solid transparent; background:none; border-radius:12px; padding:4px; cursor:pointer; font-size:13.5px; color:var(--muted); min-width:0;}
+.nythumbs button.on{border-color:var(--accent); color:var(--accent); font-weight:700;}
+.nythumbs canvas{width:100%; height:auto; border-radius:8px; display:block; margin-bottom:4px;}
+.nyrow{display:flex; align-items:center; gap:12px; width:100%; min-height:52px; padding:8px 4px; border:0; border-bottom:1px solid var(--line); background:none; text-align:left; font-size:17px; cursor:pointer;}
+.nyrow .pn{font-weight:600;}
+.nybox{width:26px; height:26px; flex:none; border:1.5px solid var(--faint); border-radius:8px; display:grid; place-items:center; font-weight:800;}
+.nyrow.on .nybox{background:var(--accent); border-color:var(--accent); color:var(--accentInk);}
 .cprow{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line);}
 .cpcard .cprow:first-of-type{margin-top:8px;}
 .cpmain{flex:1;min-width:0;cursor:pointer;}
@@ -460,7 +472,7 @@ input[type=search]{background:var(--bg); border:1px solid var(--accent);}
 
 <script>
 "use strict";
-var APP_VERSION = "2026-12-27-3";
+var APP_VERSION = "2026-12-30-1";
 var KEY = "swgido.v1";
 
 /* ============ 날짜 ============ */
@@ -521,7 +533,7 @@ var KINDS = ["groups","people","items","notes","promises","oat","reviews","qt","
 var LOCAL_SETTINGS = ["theme","short","lastBackup","sync","started"];
 var SNAP = null;
 function recJson(r){ var o={}; Object.keys(r).forEach(function(k){ if(k!=="mt") o[k]=r[k]; }); return JSON.stringify(o); }
-function sharedSettings(st){ return {cap:st.cap, tpl:st.tpl, readPlan:st.readPlan||"auto", cpOver:st.cpOver||{}, cpOnline:st.cpOnline||null, cpTue:st.cpTue||"both"}; }
+function sharedSettings(st){ return {cap:st.cap, tpl:st.tpl, readPlan:st.readPlan||"auto", cpOver:st.cpOver||{}, cpOnline:st.cpOnline||null, cpTue:st.cpTue||"both", nyc:st.nyc||null}; }
 function snapshot(fillMissing){
   var now = Date.now(), cur = {};
   KINDS.forEach(function(kind){ S[kind].forEach(function(r){ if(fillMissing && !r.mt) r.mt = now; cur[kind+":"+r.id] = recJson(r); }); });
@@ -584,7 +596,7 @@ function mergeInto(R){
     S.logs[d] = L;
   });
   mergeExt(R.ext);
-  if(R.settings && (R.settings.smt||0) > (S.settings.smt||0)){ S.settings.cap = R.settings.cap || S.settings.cap; S.settings.tpl = Object.assign({}, S.settings.tpl, R.settings.tpl||{}); ["readPlan","cpOver","cpOnline","cpTue"].forEach(function(k){ if(k in R.settings) S.settings[k] = R.settings[k]; }); S.settings.smt = R.settings.smt; }
+  if(R.settings && (R.settings.smt||0) > (S.settings.smt||0)){ S.settings.cap = R.settings.cap || S.settings.cap; S.settings.tpl = Object.assign({}, S.settings.tpl, R.settings.tpl||{}); ["readPlan","cpOver","cpOnline","cpTue","nyc"].forEach(function(k){ if(k in R.settings) S.settings[k] = R.settings[k]; }); S.settings.smt = R.settings.smt; }
   S.tomb = T;
   SNAP = snapshot(false);
   try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){}
@@ -821,7 +833,7 @@ function renderToday(){
     (function(){ var wp=weekPromise(t), m=""; if(wp) m += '<div class="mline" data-act="openPromise" data-id="'+wp.id+'"><span class="mi">'+PKIND[wp.kind].icon+'</span><div><div class="ml">이번 주 '+PKIND[wp.kind].name+(wp.ref?' · '+esc(wp.ref):'')+'</div><div class="mt">'+esc(wp.text||wp.word||"")+'</div></div></div>'; m += oatHeaderLine(t); return m ? '<div class="mottos">'+m+'</div>' : ''; })()+
     installBar()+'</div>';
   promiseAnniv(t).forEach(function(a){ var x=a.x; h += '<div class="banner" style="cursor:pointer" data-act="openPromise" data-id="'+x.id+'">'+PKIND[x.kind].icon+' <b>'+a.yrs+'년 전 오늘</b> ('+esc(x.date)+') — '+(x.kind==="memorial"?esc(x.text):(x.kind==="promise"?'이 약속을 붙드셨습니다: ':'이 말씀을 붙드셨습니다: ')+promiseLine(x))+(x.context?'<div class="tiny muted" style="margin-top:2px">'+esc(x.context)+'</div>':'')+'<div class="tiny muted" style="margin-top:2px">감사 기도로 올려 드리세요</div></div>'; });
-  h += pepBanner(t) + qtTodayCard(t) + cpTodayCard(t) + oatTodayCard(t);
+  h += nyTodayCard(t) + pepBanner(t) + qtTodayCard(t) + cpTodayCard(t) + oatTodayCard(t);
   if(!S.people.length && !S.items.length) h += welcomeCard();
   var steps = short ? STEPS.filter(function(s){ return s[0]==="praise"||s[0]==="thanks"||s[0]==="intercede"; }) : STEPS;
   var wide = isWide();
@@ -968,7 +980,7 @@ function renderPeople(){
   var bi = balanceInfo(), ws = weeklyPeople().length;
   var daily = S.people.filter(function(p){ return p.circle==="daily"; }), monthly = S.people.filter(function(p){ return p.circle==="monthly"; });
   var h = '<h2>사람 · 기도 순서</h2><div class="small muted">매일 '+daily.length+'명 · 매주 '+ws+'명 (하루 평균 '+(ws/7).toFixed(1)+'명) · 한 달 '+monthly.length+'명</div>'+
-    '<div class="actions"><button class="btn primary" data-act="newPerson">＋ 사람 추가</button>'+'<button class="btn" data-act="importContacts">📂 연락처 가져오기</button>'+'</div>'+
+    '<div class="actions"><button class="btn primary" data-act="newPerson">＋ 사람 추가</button>'+'<button class="btn" data-act="importContacts">📂 연락처 가져오기</button>'+(nySeason(today())?'<button class="btn" data-act="nyHome">💌 '+nySeason(today()).name+'</button>':'')+'</div>'+
     '<div class="seg" style="margin-top:14px"><button data-act="pview" data-v="day" class="'+(UI.peopleView==="day"?"on":"")+'">요일별</button><button data-act="pview" data-v="group" class="'+(UI.peopleView==="group"?"on":"")+'">그룹별</button></div>';
   var up30 = upcomingEvents(today(), 30);
   if(up30.length) h += '<div class="card"><div style="font-weight:800;margin-bottom:4px">다가오는 생일·기념일 (30일 안)</div>'+up30.map(function(u){ return '<div class="small" style="padding:4px 0;cursor:pointer" data-act="openPerson" data-id="'+u.p.id+'">'+(u.ev.kind==="birthday"?"🎂 ":"💐 ")+evText(u)+'</div>'; }).join("")+'</div>';
@@ -1253,7 +1265,7 @@ function msgSheet(p, kind){
   if(!kind){ kind = "pray"; if(personEvents(p, t).some(function(ev){ return ev.days===0; })) kind="bday"; else if(S.items.some(function(it){ return it.personId===p.id && it.status==="active" && it.due && diff(it.due,t)===1; })) kind="due"; }
   var txt = (S.settings.tpl[kind]||"").replace(/\{이름\}/g, p.name);
   var h = '<div class="tiny muted">문구를 고친 뒤 보낼 방법을 고르세요. 카카오톡은 공유 창에서 카카오톡 → 친구를 고르면 됩니다.</div><textarea id="mText" style="margin-top:8px;min-height:90px">'+esc(txt)+'</textarea>'+
-    '<div class="actions"><button class="btn" data-act="sendSms" data-id="'+p.id+'" '+(p.phone?"":"disabled")+'>💬 문자</button><button class="btn kk" style="border-radius:10px;padding:9px 14px;font-size:15px" data-act="sendKakao" data-id="'+p.id+'">카카오톡</button><button class="btn" data-act="copyMsg" data-id="'+p.id+'">📋 복사</button></div>'+
+    '<div class="actions"><button class="btn" data-act="sendSms" data-id="'+p.id+'" '+(p.phone?"":"disabled")+'>💬 문자</button><button class="btn kk" style="border-radius:10px;padding:9px 14px;font-size:15px" data-act="sendKakao" data-id="'+p.id+'">카카오톡</button><button class="btn" data-act="copyMsg" data-id="'+p.id+'">📋 복사</button></div>'+(nySeason(t)?'<div class="actions" style="margin-top:8px"><button class="btn" data-act="nyOpen" data-id="'+p.id+'">💌 '+nySeason(t).name+' 보내기</button></div>':'')+
     (p.phone?'':'<div class="tiny muted" style="margin-top:8px">전화번호가 없어 문자는 보낼 수 없습니다. 이름을 눌러 번호를 넣어 주세요.</div>');
   openSheet("연락하기 · "+p.name, h);
 }
@@ -3145,7 +3157,7 @@ function handleSharedInbox(j){
    사람(person)에 붙는 것: ask(다음에 물어볼 것), askDate
    📞 💬 카톡을 누르면 저절로 남고, 답장은 붙여넣거나 카톡에서 "공유 → 쉬지 않는 기도"로 붙인다.
    답장에서 바로 기도제목을 만들거나 기존 제목의 응답으로 기록하고, "다음에 물어볼 것"은 그분 차례에 중보 카드 맨 위에 뜬다. */
-var TALK_KIND = {call:["📞","전화"], sms:["💬","문자"], kakao:["💛","카톡"], copy:["📋","복사해 보냄"], meet:["🤝","만남"], note:["📝","메모"], "in":["↩","받은 메시지"]};
+var TALK_KIND = {call:["📞","전화"], sms:["💬","문자"], kakao:["💛","카톡"], copy:["📋","복사해 보냄"], card:["💌","인사 카드"], meet:["🤝","만남"], note:["📝","메모"], "in":["↩","받은 메시지"]};
 function talksOf(pid){ return S.talks.filter(function(t){ return t.pid===pid; }).sort(function(a,b){ return (b.date+String(b.ts||0)) < (a.date+String(a.ts||0)) ? -1 : 1; }); }
 function talkById(id){ for(var i=0;i<S.talks.length;i++) if(S.talks[i].id===id) return S.talks[i]; return null; }
 function addTalk(pid, kind, text){
@@ -3176,7 +3188,7 @@ function talkRowHtml(r){
   if(r.kind==="item") return '<div class="tl" data-act="openItem" data-id="'+r.it.id+'"><span class="tl-d">'+fmtDate(r.date)+'</span><div class="tl-b">🙏 <span class="muted">기도제목</span> '+esc(r.it.title)+'</div></div>';
   if(r.kind==="ans") return '<div class="tl" data-act="openItem" data-id="'+r.it.id+'"><span class="tl-d">'+fmtDate(r.date)+'</span><div class="tl-b" style="color:var(--good)">🌿 응답 — '+esc(r.it.title)+(r.it.answerText?'<div class="small">'+esc(r.it.answerText)+'</div>':'')+'</div></div>';
   var t = r.t, k = TALK_KIND[t.kind] || ["•",""];
-  return '<div class="tl" data-act="talkOpen" data-id="'+t.id+'"><span class="tl-d">'+fmtDate(t.date)+'</span><div class="tl-b">'+k[0]+' <span class="muted">'+k[1]+'</span>'+(t.text?' — '+esc(t.text):'')+
+  return '<div class="tl" data-act="talkOpen" data-id="'+t.id+'"><span class="tl-d">'+fmtDate(t.date)+'</span><div class="tl-b">'+k[0]+' <span class="muted">'+k[1]+'</span>'+(t.text?' — '+esc(t.text.replace(/\n+/g,' ')):'')+
     (t.reply ? '<div class="tl-r">↩ '+esc(t.reply.text)+(t.reply.date && t.reply.date!==t.date ? ' <span class="tiny muted">('+fmtDate(t.reply.date)+')</span>':'')+'</div>'
              : (t.kind==="in"||t.kind==="note"||t.kind==="meet" ? '' : '<button class="linkbtn tiny" data-act="replyOpen" data-id="'+t.id+'">↩ 답장 적기</button>'))+'</div></div>';
 }
@@ -3287,6 +3299,301 @@ Object.assign(ACT, TALK_ACT);
   wrap("sendKakao", "kakao", msgText);
   wrap("copyMsg", "copy", msgText);
 })();
+
+/* ============ 새해·설 인사 카드 ============
+   철에만 나타남: 12/20~1/20 새해, 설 7일 전~2일 뒤 설 카드.
+   카드는 휴대폰 안에서 그림(canvas)으로 그려 공유 창으로 보낸다. 서버로 올라가는 것은 없다.
+   보낸 기록은 S.talks 에 {kind:"card", card:"2027ny", text} 로 남아 "그분과의 이야기"에 쌓이고, 답장도 붙일 수 있다.
+   S.settings.nyc : {k:철, d:디자인, from:보내는 사람, bl:{title,text,v,vt}, nb:{...}, gt:{그룹id:"bl"|"nb"}, hide:철}
+   사람(person).cardCall : 카드에 적는 호칭 */
+var NYW = 1080, NYH = 1350;
+var NY_VERSES = [
+  ["사 43:19","보라 내가 새 일을 행하리니 이제 나타낼 것이라"],
+  ["민 6:24-26","여호와는 네게 복을 주시고 너를 지키시기를 원하며 여호와는 그 얼굴로 네게 비취사 은혜 베푸시기를 원하며 여호와는 그 얼굴을 네게로 향하여 드사 평강 주시기를 원하노라"],
+  ["시 65:11","주의 은택으로 년사에 관 씌우시니 주의 길에는 기름이 떨어지며"],
+  ["마 6:33","너희는 먼저 그의 나라와 그의 의를 구하라 그리하면 이 모든 것을 너희에게 더하시리라"],
+  ["롬 15:13","소망의 하나님이 모든 기쁨과 평강을 믿음 안에서 너희에게 충만케 하사 성령의 능력으로 소망이 넘치게 하시기를 원하노라"],
+  ["시 23:1","여호와는 나의 목자시니 내가 부족함이 없으리로다"],
+  ["시 90:14","아침에 주의 인자로 우리를 만족케 하사 우리 평생에 즐겁고 기쁘게 하소서"],
+  ["렘 29:11","나 여호와가 말하노라 너희를 향한 나의 생각은 내가 아나니 재앙이 아니라 곧 평안이요 너희 장래에 소망을 주려하는 생각이라"],
+  ["시 121:8","여호와께서 너의 출입을 지금부터 영원까지 지키시리로다"]
+];
+var NY_DESIGN = [["dawn","새벽 산"],["plum","매화"],["navy","남색 금테"],["field","푸른 초장"]];
+var NY_TONE = [["bl","믿음의 형제자매"],["nb","이웃·직장·친척"]];
+function nySeason(t){
+  var y = Number(t.slice(0,4)), md = t.slice(5), sol = null;
+  try{ sol = lunarFmt() ? (lunarYearMap(y)["1-1"] || null) : null; }catch(e){}
+  if(sol){ var n = diff(t, sol); if(n <= 7 && n >= -2) return {key:y+"sl", year:y, name:"설 인사 카드"}; }
+  if(md >= "12-20") return {key:(y+1)+"ny", year:y+1, name:"새해 인사 카드"};
+  if(md <= "01-20") return {key:y+"ny", year:y, name:"새해 인사 카드"};
+  return null;
+}
+function nyDefaults(sn){
+  var sl = /sl$/.test(sn.key);
+  return {
+    bl:{title: sl ? "설 명절 인사드립니다" : "새해 인사드립니다", text:"지난 한 해 베풀어 주신 사랑과 기도에 감사드립니다.\n"+sn.year+"년에도 주님의 은혜와 평강이 늘 함께하시기를 기도합니다.", v:"사 43:19", vt:""},
+    nb:{title:"새해 복 많이 받으세요", text:"지난 한 해 베풀어 주신 따뜻한 마음에 감사드립니다.\n"+sn.year+"년에도 늘 건강하시고 가정에 기쁨과 평안이 가득하시기를 바랍니다.", v:"", vt:""}
+  };
+}
+function nyCfg(sn){
+  var c = S.settings.nyc;
+  if(!c) c = S.settings.nyc = {d:"dawn", from:S.settings.ownerName ? S.settings.ownerName+" 드림" : "", gt:{}};
+  if(c.k !== sn.key){ var d = nyDefaults(sn); c.k = sn.key; c.bl = d.bl; c.nb = d.nb; }
+  if(!c.gt) c.gt = {};
+  return c;
+}
+function nySent(pid, key){ for(var i=S.talks.length-1;i>=0;i--){ var t=S.talks[i]; if(t.pid===pid && t.kind==="card" && t.card===key) return t; } return null; }
+function nyToneOf(p, c){
+  var g = p.groupId || "_";
+  return c.gt[g] || (/병원|직원|직장|회사|친척|처가|이웃|친구|동창/.test(gName(p.groupId)) ? "nb" : "bl");
+}
+function nyCallOf(p){ return p.cardCall || (/(님|께)$/.test(p.name) ? p.name.replace(/께$/,"") : p.name+"님"); }
+function nyVerse(x){
+  if(x.v==="own") return x.vt ? {ref:"", text:x.vt} : null;
+  for(var i=0;i<NY_VERSES.length;i++) if(NY_VERSES[i][0]===x.v) return {ref:x.v, text:NY_VERSES[i][1]};
+  return null;
+}
+function nyData(sn, c, tone, call, word){
+  var x = c[tone]; return {d:c.d, year:sn.year, title:x.title, to:call ? call+"께" : "", text:x.text, word:word||"", verse:nyVerse(x), from:c.from};
+}
+
+/* ---- 그림 ---- */
+function nyRidge(g, base, amp, seed, color){
+  g.fillStyle = color; g.beginPath(); g.moveTo(0, NYH); g.lineTo(0, base);
+  for(var x=0; x<=NYW; x+=6) g.lineTo(x, base - amp*(0.5*Math.sin(x/170+seed)+0.3*Math.sin(x/71+seed*2.3)+0.12*Math.sin(x/23+seed*4.1)));
+  g.lineTo(NYW, NYH); g.closePath(); g.fill();
+}
+function nyLin(g, y0, y1, stops){ var l=g.createLinearGradient(0,y0,0,y1); stops.forEach(function(s){ l.addColorStop(s[0], s[1]); }); return l; }
+function nyFlower(g, x, y, r, a){
+  g.save(); g.translate(x,y); g.rotate(a);
+  for(var i=0;i<5;i++){ g.save(); g.rotate(i*Math.PI*2/5); var rg=g.createRadialGradient(0,-r*.2,1,0,-r*.62,r*.75); rg.addColorStop(0,"#C94F5F"); rg.addColorStop(1,"#EFA9AE"); g.fillStyle=rg; g.beginPath(); g.ellipse(0,-r*.6,r*.46,r*.5,0,0,Math.PI*2); g.fill(); g.restore(); }
+  g.strokeStyle="#F7DE9C"; g.fillStyle="#E7B94C"; g.lineWidth=Math.max(1.5,r*.045);
+  for(i=0;i<9;i++){ var q=i*Math.PI*2/9, m=r*.42; g.beginPath(); g.moveTo(0,0); g.lineTo(Math.cos(q)*m,Math.sin(q)*m); g.stroke(); g.beginPath(); g.arc(Math.cos(q)*m,Math.sin(q)*m,r*.06,0,7); g.fill(); }
+  g.restore();
+}
+function nySheep(g, x, y, s, flip){
+  g.save(); g.translate(x,y); g.scale(flip?-s:s, s);
+  g.fillStyle="rgba(40,70,40,.18)"; g.beginPath(); g.ellipse(0,45,56,8,0,0,7); g.fill();
+  g.strokeStyle="#4A4038"; g.lineWidth=7; g.lineCap="round"; [-24,-10,16,29].forEach(function(l){ g.beginPath(); g.moveTo(l,20); g.lineTo(l,44); g.stroke(); });
+  g.fillStyle="#FFFDF6"; [[-30,0,22],[-12,-13,24],[12,-13,24],[30,0,21],[14,12,23],[-14,12,23],[0,0,28]].forEach(function(c){ g.beginPath(); g.arc(c[0],c[1],c[2],0,7); g.fill(); });
+  g.fillStyle="#4A4038"; g.beginPath(); g.ellipse(52,-12,13,18,-.5,0,7); g.fill(); g.beginPath(); g.ellipse(39,-20,10,5,.5,0,7); g.fill();
+  g.fillStyle="#FFFDF6"; g.beginPath(); g.arc(46,-27,10,0,7); g.fill();
+  g.restore();
+}
+var NY_ART = {
+  dawn:function(g){
+    g.fillStyle = nyLin(g,0,620,[[0,"#1B2450"],[.45,"#6B5480"],[.75,"#D98E74"],[1,"#F6CE8B"]]); g.fillRect(0,0,NYW,NYH);
+    var r=g.createRadialGradient(540,400,30,540,400,430); r.addColorStop(0,"rgba(255,240,200,.95)"); r.addColorStop(.18,"rgba(255,222,160,.6)"); r.addColorStop(1,"rgba(255,210,140,0)"); g.fillStyle=r; g.fillRect(0,0,NYW,900);
+    g.fillStyle="#FFF3D2"; g.beginPath(); g.arc(540,400,74,0,7); g.fill();
+    nyRidge(g,430,70,.6,"rgba(150,95,115,.75)"); nyRidge(g,480,62,2.4,"#6A4A70"); nyRidge(g,530,52,4.2,"#38335F"); nyRidge(g,585,40,5.5,"#171E46");
+    g.fillStyle = nyLin(g,560,NYH,[[0,"rgba(18,24,58,0)"],[.2,"#121A3E"],[1,"#0C1230"]]); g.fillRect(0,560,NYW,NYH-560);
+    return {ink:"#F6F0E0", sub:"#E9C77B", line:"rgba(233,199,123,.55)", top:640, bot:1300};
+  },
+  plum:function(g){
+    g.fillStyle="#F8F2E4"; g.fillRect(0,0,NYW,NYH);
+    for(var i=0;i<900;i++){ var a=(i*7919)%NYW, b=(i*6271)%NYH; g.fillStyle=i%2?"rgba(150,120,70,.05)":"rgba(255,255,255,.5)"; g.fillRect(a,b,14+(i%17),1.5); }
+    g.fillStyle="#E9C98C"; g.globalAlpha=.45; g.beginPath(); g.arc(270,235,120,0,7); g.fill(); g.globalAlpha=1;
+    g.lineCap="round"; g.lineJoin="round"; g.strokeStyle="#4B382F";
+    var br=function(w,p){ g.lineWidth=w; g.beginPath(); g.moveTo(p[0],p[1]); for(var k=2;k<p.length;k+=4) g.quadraticCurveTo(p[k],p[k+1],p[k+2],p[k+3]); g.stroke(); };
+    br(26,[1110,90,980,120,900,205]); br(18,[900,205,810,290,690,285]); br(11,[690,285,560,280,440,360]); br(6,[440,360,390,392,330,392]);
+    br(12,[900,205,860,120,770,75]); br(6,[770,75,720,50,660,60]); br(10,[800,268,780,360,700,425]); br(5,[700,425,670,450,620,455]); br(6,[600,287,560,220,500,195]); br(12,[985,140,1000,260,950,350]); br(6,[950,350,935,390,890,415]);
+    [[900,200,46,.2],[770,82,40,1],[690,288,50,.6],[560,292,36,.1],[440,358,44,.9],[505,198,32,.4],[708,420,42,1.3],[950,345,46,.3],[800,262,30,.8]].forEach(function(f){ nyFlower(g,f[0],f[1],f[2],f[3]); });
+    g.fillStyle="#C94F5F"; [[660,60,13],[330,392,12],[620,455,13],[890,415,13],[610,250,10],[845,120,11],[385,388,9]].forEach(function(f){ g.beginPath(); g.arc(f[0],f[1],f[2],0,7); g.fill(); });
+    g.strokeStyle="rgba(140,105,60,.4)"; g.lineWidth=2; g.strokeRect(36,36,NYW-72,NYH-72);
+    return {ink:"#33281F", sub:"#A03E4B", line:"rgba(160,62,75,.4)", top:520, bot:1285};
+  },
+  navy:function(g, o){
+    g.fillStyle = nyLin(g,0,NYH,[[0,"#16204C"],[1,"#0B1130"]]); g.fillRect(0,0,NYW,NYH);
+    g.save(); g.beginPath(); g.rect(60,60,NYW-120,430); g.clip(); g.translate(540,490); g.strokeStyle="#D8B45A";
+    for(var i=0;i<=60;i++){ var a=Math.PI+i*Math.PI/60, m=i%5===0, r0=250, r1=m?1:0; g.globalAlpha=m?.55:.22; g.lineWidth=m?3:1.6; g.beginPath(); g.moveTo(Math.cos(a)*r0,Math.sin(a)*r0); g.lineTo(Math.cos(a)*(r1?400:350),Math.sin(a)*(r1?400:350)); g.stroke(); }
+    g.globalAlpha=.8; g.lineWidth=3; g.beginPath(); g.arc(0,0,232,Math.PI,0); g.stroke(); g.restore();
+    g.fillStyle = nyLin(g,360,480,[[0,"#F3DDA0"],[1,"#C99A3C"]]); g.textAlign="center"; g.textBaseline="alphabetic"; g.font='700 132px "Noto Serif KR","Noto Serif CJK KR",serif'; g.fillText(String(o.year),540,474);
+    g.strokeStyle="#D8B45A"; g.lineWidth=4; g.strokeRect(40,40,NYW-80,NYH-80); g.lineWidth=1.5; g.strokeRect(56,56,NYW-112,NYH-112);
+    return {ink:"#F6F0E0", sub:"#E3BE6B", line:"rgba(216,180,90,.6)", top:545, bot:1265};
+  },
+  field:function(g){
+    g.fillStyle = nyLin(g,0,520,[[0,"#BFDDE6"],[.6,"#E6F0E2"],[1,"#FBF1D3"]]); g.fillRect(0,0,NYW,NYH);
+    var r=g.createRadialGradient(800,170,20,800,170,300); r.addColorStop(0,"rgba(255,247,214,1)"); r.addColorStop(.25,"rgba(255,240,190,.7)"); r.addColorStop(1,"rgba(255,240,190,0)"); g.fillStyle=r; g.fillRect(0,0,NYW,520);
+    nyRidge(g,330,50,1.2,"#A9C9A8"); nyRidge(g,385,42,3.1,"#86B384"); nyRidge(g,440,26,5.0,"#6A9F69");
+    nySheep(g,250,425,1.05,false); nySheep(g,430,455,.8,true); nySheep(g,760,440,1.2,true); nySheep(g,905,410,.62,false);
+    g.fillStyle="#FCF8EC"; g.beginPath(); g.moveTo(0,545); g.quadraticCurveTo(540,475,1080,545); g.lineTo(NYW,NYH); g.lineTo(0,NYH); g.closePath(); g.fill();
+    return {ink:"#2B3A2C", sub:"#3F7446", line:"rgba(63,116,70,.4)", top:560, bot:1300};
+  }
+};
+function nyWrap(g, text, max){
+  var out = [];
+  String(text||"").split("\n").forEach(function(par){
+    var line = "";
+    par.trim().split(/\s+/).forEach(function(w){
+      var t = line ? line+" "+w : w;
+      if(g.measureText(t).width <= max){ line = t; return; }
+      if(line) out.push(line);
+      line = w;
+      while(g.measureText(line).width > max && line.length > 1){ var n=line.length; while(n>1 && g.measureText(line.slice(0,n)).width > max) n--; out.push(line.slice(0,n)); line=line.slice(n); }
+    });
+    out.push(line);
+  });
+  return out;
+}
+function nyDraw(cv, o, scale){
+  scale = scale || 1; cv.width = Math.round(NYW*scale); cv.height = Math.round(NYH*scale);
+  var g = cv.getContext("2d"); g.scale(scale, scale);
+  var st = NY_ART[o.d] ? NY_ART[o.d](g, o) : NY_ART.dawn(g, o);
+  var F = '"Noto Serif KR","Noto Serif CJK KR","Apple SD Gothic Neo",serif', maxW = NYW-190, blocks, total, s;
+  for(s = 1.16; s > .5; s -= .04){
+    blocks = []; total = 0;
+    var add = function(text, wt, size, lh, color, gap){ if(!text) return; g.font = wt+" "+Math.round(size*s)+"px "+F; var ls = nyWrap(g, text, maxW); if(blocks.length) total += gap*s; blocks.push({ls:ls, font:g.font, lh:size*s*lh, color:color, gap:gap*s}); total += ls.length*size*s*lh; };
+    add(o.title, 700, 74, 1.3, st.ink, 0);
+    add(o.to, 700, 46, 1.4, st.sub, 22);
+    add(o.text, 500, 41, 1.6, st.ink, 20);
+    add(o.word, 500, 41, 1.6, st.ink, 14);
+    if(o.verse){ blocks.push({rule:1, gap:26*s}); total += 26*s; add(o.verse.text, 600, 37, 1.6, st.sub, 22); if(o.verse.ref) add("("+o.verse.ref+")", 500, 30, 1.4, st.sub, 4); }
+    add(o.from, 700, 43, 1.4, st.ink, 30);
+    if(total <= st.bot - st.top) break;
+  }
+  var y = st.top + Math.max(0, (st.bot - st.top - total)/2);
+  g.textAlign = "center"; g.textBaseline = "middle";
+  blocks.forEach(function(b, i){
+    if(i) y += b.gap;
+    if(b.rule){ g.strokeStyle = st.line; g.lineWidth = 2.5; g.beginPath(); g.moveTo(480,y); g.lineTo(600,y); g.stroke(); return; }
+    g.font = b.font; g.fillStyle = b.color; b.ls.forEach(function(l){ g.fillText(l, NYW/2, y + b.lh/2); y += b.lh; });
+  });
+  return cv;
+}
+/* 글꼴이 준비된 뒤 그린다 (인터넷이 없으면 휴대폰 기본 글꼴로) */
+function nyFonts(o){
+  if(!document.fonts || !document.fonts.load) return Promise.resolve();
+  var all = [o.title,o.to,o.text,o.word,o.verse?o.verse.text+"("+o.verse.ref+")":"",o.from,o.year].join(" ");
+  return Promise.race([Promise.all([500,600,700].map(function(w){ return document.fonts.load(w+' 40px "Noto Serif KR"', all); })).catch(function(){}), new Promise(function(r){ setTimeout(r, 2500); })]);
+}
+var NYS = {n:0, blob:null, timer:0};
+function nyPaint(o){
+  var n = ++NYS.n; NYS.blob = null; nyReady(false);
+  var cv = $("#nyCv"); if(cv) nyDraw(cv, o);
+  nyFonts(o).then(function(){
+    if(n !== NYS.n) return; var c = $("#nyCv"); if(!c) return; nyDraw(c, o);
+    c.toBlob(function(b){ if(n !== NYS.n) return; NYS.blob = b; nyReady(true); }, "image/jpeg", .93);
+  });
+}
+function nyReady(on){ document.querySelectorAll("[data-nyready]").forEach(function(b){ b.disabled = !on; }); }
+function nyFile(){ return new File([NYS.blob], "새해카드_"+(nySeason(today())||{year:""}).year+".jpg", {type:"image/jpeg"}); }
+
+/* ---- 화면 1: 카드 꾸미기 ---- */
+function nyTone(){ return UI.nyTone || "bl"; }
+function nyHome(){
+  var sn = nySeason(today()); if(!sn) return toast("새해 카드는 12월 20일부터 1월 20일까지, 설 카드는 설 일주일 전부터 열립니다");
+  var c = nyCfg(sn), tone = nyTone(), x = c[tone];
+  openSheet("💌 "+sn.name, '<div class="nyprev"><canvas id="nyCv" width="1080" height="1350" aria-label="카드 미리보기"></canvas></div>'+
+    '<div class="nythumbs">'+NY_DESIGN.map(function(d){ return '<button type="button" data-act="nyDesign" data-v="'+d[0]+'" class="'+(c.d===d[0]?"on":"")+'"><canvas data-nyt="'+d[0]+'"></canvas><span>'+d[1]+'</span></button>'; }).join("")+'</div>'+
+    '<label class="f">보내는 사람</label><input type="text" id="nyFrom" data-ny value="'+esc(c.from)+'" placeholder="예: 홍길동 드림">'+
+    '<label class="f">인사말은 두 가지를 준비해 둡니다</label><div class="seg">'+NY_TONE.map(function(t){ return '<button data-act="nyTone" data-v="'+t[0]+'" class="'+(t[0]===tone?"on":"")+'">'+t[1]+'</button>'; }).join("")+'</div>'+
+    '<label class="f">제목</label><input type="text" id="nyTitle" data-ny value="'+esc(x.title)+'">'+
+    '<label class="f">인사말</label><textarea id="nyText" data-ny style="min-height:130px">'+esc(x.text)+'</textarea>'+
+    '<label class="f">말씀 (개역한글)</label><select id="nyV" data-ny><option value="">말씀 없이</option>'+NY_VERSES.map(function(v){ return '<option value="'+v[0]+'" '+(x.v===v[0]?"selected":"")+'>'+v[0]+' · '+esc(v[1].slice(0,20))+'…</option>'; }).join("")+'<option value="own" '+(x.v==="own"?"selected":"")+'>직접 적기</option></select>'+
+    '<textarea id="nyVt" data-ny style="margin-top:8px;'+(x.v==="own"?"":"display:none")+'" placeholder="말씀과 장절을 적어 주세요">'+esc(x.vt||"")+'</textarea>'+
+    '<div class="actions"><button class="btn primary block" data-act="nyList">받는 분 고르기 ›</button></div>', function(){
+      nyPaint(nyData(sn, c, tone, "", ""));
+      document.querySelectorAll("[data-nyt]").forEach(function(cv){ var o={d:cv.dataset.nyt, year:sn.year, title:x.title}; nyDraw(cv, o, .2); });
+    });
+}
+function nyRead(){
+  var sn = nySeason(today()); if(!sn || !$("#nyTitle")) return; var c = nyCfg(sn), x = c[nyTone()];
+  c.from = val("nyFrom"); x.title = val("nyTitle"); x.text = $("#nyText").value.trim(); x.v = $("#nyV").value; x.vt = $("#nyVt").value.trim();
+  $("#nyVt").style.display = x.v==="own" ? "" : "none";
+}
+/* ---- 화면 2: 받는 분 ---- */
+function nyListRows(sn){
+  var q = srNorm(UI.nyQ||""), g = UI.nyG||"", multi = UI.nyMode==="multi", pick = UI.nyPick || (UI.nyPick={}), h = "", n = 0;
+  S.groups.concat([{id:null, name:"그룹 없음"}]).forEach(function(gr){
+    if(g && g !== String(gr.id)) return;
+    var ps = S.people.filter(function(p){ return (gr.id===null ? !group(p.groupId) : p.groupId===gr.id) && (!q || srNorm(p.name).indexOf(q)>=0) && !(UI.nyLeft && nySent(p.id, sn.key)); }).sort(function(a,b){ return a.name.localeCompare(b.name,"ko"); });
+    if(!ps.length) return; n += ps.length;
+    h += '<div class="secttl">'+esc(gr.name)+' '+ps.length+'</div>'+ps.map(function(p){
+      var t = nySent(p.id, sn.key);
+      return '<button type="button" class="nyrow'+(multi && pick[p.id]?" on":"")+'" data-act="'+(multi?"nyTick":"nyOpen")+'" data-id="'+p.id+'">'+(multi?'<span class="nybox">'+(pick[p.id]?"✓":"")+'</span>':'')+'<span class="pn">'+esc(p.name)+'</span><span class="sp"></span>'+
+        (t ? '<span class="chip good">✓ '+fmtDate(t.date)+(t.reply?' · 답장':'')+'</span>' : (multi?'':'<span class="muted">›</span>'))+'</button>';
+    }).join("");
+  });
+  return h || '<div class="empty" style="padding:16px 0">'+(S.people.length ? "해당하는 분이 없습니다." : "사람 탭에 먼저 이름을 넣어 주세요. 이름 없는 카드는 위의 \"여러 분께 한 장\"에서 바로 보낼 수 있습니다.")+'</div>';
+}
+function nyList(){
+  var sn = nySeason(today()); if(!sn) return; var c = nyCfg(sn), multi = UI.nyMode==="multi", sent = S.people.filter(function(p){ return nySent(p.id, sn.key); }).length;
+  openSheet("받는 분 · 보낸 분 "+sent+"명", '<div class="seg"><button data-act="nyMode" data-v="one" class="'+(multi?"":"on")+'">한 분씩 (이름 넣어)</button><button data-act="nyMode" data-v="multi" class="'+(multi?"on":"")+'">여러 분께 한 장</button></div>'+
+    (multi ? '<div class="nymulti"><div class="nyprev sm"><canvas id="nyCv" width="1080" height="1350"></canvas></div><div style="flex:1;min-width:0"><div class="seg" style="flex-direction:column">'+NY_TONE.map(function(t){ return '<button data-act="nyTone" data-v="'+t[0]+'" class="'+(t[0]===nyTone()?"on":"")+'">'+t[1]+'</button>'; }).join("")+'</div><div class="small muted" style="margin-top:8px">아래에서 받을 분을 표시하고 보내세요. 카카오톡 창에서도 같은 분들을 고르시면 됩니다.</div></div></div>'+
+      '<div class="actions" style="margin-top:10px"><button class="btn kk block" data-nyready disabled data-act="nySendMulti" id="nySendM"></button></div><div class="actions" style="margin-top:8px"><button class="btn sm" data-nyready disabled data-act="nySave">💾 사진으로 저장</button><button class="btn sm" data-act="nyMarkMulti">✓ 보냄으로 표시</button></div>' : '')+
+    '<div class="row" style="margin-top:12px"><input type="text" id="nyQ" value="'+esc(UI.nyQ||"")+'" placeholder="이름 찾기" style="flex:1;min-width:0"><select id="nyG" style="flex:1;min-width:0"><option value="">모든 그룹</option>'+S.groups.map(function(g){ return '<option value="'+g.id+'" '+(UI.nyG===g.id?"selected":"")+'>'+esc(g.name)+'</option>'; }).join("")+'</select></div>'+
+    '<label class="check"><input type="checkbox" id="nyLeft" '+(UI.nyLeft?"checked":"")+'>아직 안 보낸 분만 보기</label>'+
+    '<div id="nyRows">'+nyListRows(sn)+'</div><div class="actions"><button class="btn" data-act="nyHome">‹ 카드 꾸미기로</button></div>', function(){
+      if(multi){ nyPaint(nyData(sn, c, nyTone(), "", "")); nyCount(); }
+      var sh = document.querySelector("#ov .sheet"); if(sh && UI.nyY) sh.scrollTop = UI.nyY;
+    });
+}
+function nyPicked(){ return S.people.filter(function(p){ return UI.nyPick && UI.nyPick[p.id]; }); }
+function nyCount(){ var b = $("#nySendM"), n = nyPicked().length; if(b) b.textContent = n ? "카카오톡으로 보내기 · "+n+"명 기록" : "카카오톡으로 보내기"; }
+/* ---- 화면 3: 한 분 ---- */
+function nyPerson(p){
+  var sn = nySeason(today()); if(!sn || !p) return; var c = nyCfg(sn), t = nySent(p.id, sn.key);
+  if(!UI.ny || UI.ny.pid !== p.id) UI.ny = {pid:p.id, tone:nyToneOf(p, c), call:nyCallOf(p), word:""};
+  openSheet("💌 "+p.name, (t ? '<div class="banner">✓ '+fmtDate(t.date)+'에 보낸 기록이 있습니다.</div>' : '')+
+    '<div class="nyprev"><canvas id="nyCv" width="1080" height="1350" aria-label="카드 미리보기"></canvas></div>'+
+    '<div class="seg" style="margin-top:12px">'+NY_TONE.map(function(x){ return '<button data-act="nyPTone" data-v="'+x[0]+'" class="'+(x[0]===UI.ny.tone?"on":"")+'">'+x[1]+'</button>'; }).join("")+'</div>'+
+    '<label class="f">호칭 (카드에 "○○께"로 들어갑니다)</label><input type="text" id="nyCall" data-nyp value="'+esc(UI.ny.call)+'">'+
+    '<label class="f">이분께만 드리는 한마디 (선택)</label><textarea id="nyWord" data-nyp placeholder="예: 새로 시작하시는 일을 위해 기도하고 있습니다.">'+esc(UI.ny.word)+'</textarea>'+
+    '<div class="actions"><button class="btn kk block" data-nyready disabled data-act="nySend">카카오톡으로 보내기</button></div>'+
+    '<div class="actions" style="margin-top:8px"><button class="btn" data-nyready disabled data-act="nySave">💾 사진으로 저장</button><button class="btn" data-act="nyMark">✓ 보냄으로 표시</button></div>'+
+    '<div class="tiny muted" style="margin-top:8px">공유 창에서 카카오톡 → 받는 분을 고르세요. 보내면 "그분과의 이야기"에 저절로 남습니다.</div>'+
+    '<div class="actions"><button class="btn" data-act="nyList">‹ 받는 분 목록</button></div>', function(){ nyPaint(nyData(sn, c, UI.ny.tone, UI.ny.call, UI.ny.word)); });
+}
+function nyRecord(p, sn, tone, word){
+  var c = nyCfg(sn), x = c[tone], v = nyVerse(x);
+  var t = addTalk(p.id, "card", x.title+"\n"+x.text+(word?"\n"+word:"")+(v ? "\n말씀: "+(v.ref||v.text) : ""));
+  if(t) t.card = sn.key; p.lastContact = today(); return t;
+}
+function nyShare(done){
+  if(!NYS.blob) return toast("카드를 그리는 중입니다. 잠시 뒤 다시 눌러 주세요");
+  var f = nyFile(), can = false; try{ can = !!(navigator.canShare && navigator.canShare({files:[f]})); }catch(e){}
+  if(!can){ NY_ACT.nySave(); return; }
+  /* 글을 함께 넘기면 카카오톡이 그림을 버릴 수 있어 그림만 넘긴다 */
+  navigator.share({files:[f]}).then(done).catch(function(e){ if(!e || e.name!=="AbortError") toast("보내지 못했습니다 · 💾 저장 후 카카오톡에서 사진으로 보내 주세요"); });
+}
+function nyDonePerson(){
+  var u = UI.ny, p = u && person(u.pid), sn = nySeason(today()); if(!p || !sn) return;
+  nyRecord(p, sn, u.tone, u.word); p.cardCall = u.call; UI.ny = null; save(); render(); nyList(); toast(p.name+" · 보낸 기록을 남겼습니다");
+}
+function nyDoneMulti(){
+  var ps = nyPicked(), sn = nySeason(today()); if(!sn) return;
+  ps.forEach(function(p){ nyRecord(p, sn, nyTone(), ""); }); UI.nyPick = {}; save(); render(); nyList(); toast(ps.length ? ps.length+"명에게 보낸 기록을 남겼습니다" : "보냈습니다 (표시한 분이 없어 기록은 남기지 않았습니다)");
+}
+function nyKeepY(){ var sh = document.querySelector("#ov .sheet"); UI.nyY = sh ? sh.scrollTop : 0; }
+var NY_ACT = {
+  nyHome:function(){ UI.nyY = 0; nyHome(); },
+  nyDesign:function(b){ var sn=nySeason(today()), c=nyCfg(sn); nyRead(); c.d=b.dataset.v; save(); b.parentNode.querySelectorAll("button").forEach(function(x){ x.classList.toggle("on", x===b); }); nyPaint(nyData(sn,c,nyTone(),"","")); },
+  nyTone:function(b){ var inHome=!!$("#nyTitle"); if(inHome){ nyRead(); save(); } UI.nyTone=b.dataset.v; nyKeepY(); var y=UI.nyY; if(inHome) nyHome(); else nyList(); var sh=document.querySelector("#ov .sheet"); if(sh) sh.scrollTop=y; },
+  nyList:function(){ if($("#nyTitle")){ nyRead(); save(); UI.nyY=0; } UI.ny=null; nyList(); },
+  nyMode:function(b){ UI.nyMode=b.dataset.v; UI.nyY=0; nyList(); },
+  nyTick:function(b){ var k=b.dataset.id, on=!UI.nyPick[k]; if(on) UI.nyPick[k]=1; else delete UI.nyPick[k]; b.classList.toggle("on",on); b.querySelector(".nybox").textContent=on?"✓":""; nyCount(); },
+  nyOpen:function(b){ if($("#nyRows")) nyKeepY(); nyPerson(person(b.dataset.id)); },
+  nyPTone:function(b){ var sn=nySeason(today()), c=nyCfg(sn), p=person(UI.ny.pid); UI.ny.tone=b.dataset.v; c.gt[p.groupId||"_"]=b.dataset.v; save(); b.parentNode.querySelectorAll("button").forEach(function(x){ x.classList.toggle("on", x===b); }); nyPaint(nyData(sn,c,UI.ny.tone,UI.ny.call,UI.ny.word)); },
+  nySend:function(){ nyShare(nyDonePerson); },
+  nyMark:function(){ nyDonePerson(); },
+  nySendMulti:function(){ nyShare(nyDoneMulti); },
+  nyMarkMulti:function(){ if(!nyPicked().length) return toast("먼저 아래에서 보낸 분을 표시해 주세요"); nyDoneMulti(); },
+  nySave:function(){ if(!NYS.blob) return; var a=document.createElement("a"); a.href=URL.createObjectURL(NYS.blob); a.download=nyFile().name; document.body.appendChild(a); a.click(); a.remove(); toast("사진으로 저장했습니다 · 보내신 뒤 \"보냄으로 표시\"를 눌러 주세요"); },
+  nyHide:function(){ var sn=nySeason(today()); if(sn){ nyCfg(sn).hide=sn.key; save(); render(); toast("사람 탭에서 언제든 다시 여실 수 있습니다"); } }
+};
+Object.assign(ACT, NY_ACT);
+document.addEventListener("input", function(e){
+  var el = e.target, sn; if(!el || !el.matches) return;
+  if(el.matches("[data-ny]")){ NYS.n++; NYS.blob=null; clearTimeout(NYS.timer); NYS.timer=setTimeout(function(){ if(!$("#nyTitle")) return; nyRead(); save(); sn=nySeason(today()); nyPaint(nyData(sn,nyCfg(sn),nyTone(),"","")); }, 350); }
+  else if(el.matches("[data-nyp]") && UI.ny){ UI.ny.call=val("nyCall").replace(/께$/,""); UI.ny.word=$("#nyWord").value.trim(); NYS.n++; NYS.blob=null; nyReady(false); clearTimeout(NYS.timer); NYS.timer=setTimeout(function(){ if(!UI.ny || !$("#nyWord")) return; sn=nySeason(today()); nyPaint(nyData(sn,nyCfg(sn),UI.ny.tone,UI.ny.call,UI.ny.word)); }, 350); }
+  else if(el.id==="nyQ" || el.id==="nyG" || el.id==="nyLeft"){ UI.nyQ=val("nyQ"); UI.nyG=$("#nyG").value; UI.nyLeft=$("#nyLeft").checked; $("#nyRows").innerHTML=nyListRows(nySeason(today())); }
+});
+/* 오늘 화면의 안내 한 줄 */
+function nyTodayCard(t){
+  var sn = nySeason(t), c = S.settings.nyc; if(!sn || (c && c.hide===sn.key)) return "";
+  var n = S.people.filter(function(p){ return nySent(p.id, sn.key); }).length;
+  return '<div class="card row nycard"><div style="flex:1;min-width:0;cursor:pointer" data-act="nyHome"><b>💌 '+sn.name+'</b><div class="small muted">'+(n ? '지금까지 '+n+'명에게 보냈습니다' : '이름을 넣은 카드를 카톡으로 보내고 기록도 남깁니다')+'</div></div><button class="btn sm primary" data-act="'+(n?"nyList":"nyHome")+'">'+(n?"이어 보내기":"만들기")+'</button><button class="iconbtn" data-act="nyHide" aria-label="숨기기" style="width:32px;font-size:15px">✕</button></div>';
+}
 
 load(); if(harvestExt()) save({noSync:true}); seedQtPlan(); if(dedupeGroups()) save(); else save({noSync:true}); render(); Sync.onOpen();
 /* ============ 지구 일정 (교회·지구 1년 플랜) ============
@@ -3598,9 +3905,10 @@ var P={
  hand:'<path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V11M11 10.5V4a1.5 1.5 0 0 1 3 0v6.5M14 10.5V5.5a1.5 1.5 0 0 1 3 0V14c0 4-2.5 7-6 7-2.5 0-4-1.2-5.5-3.5L3.8 14.6a1.5 1.5 0 0 1 2.5-1.6L8 15"/>',
  link:'<path d="M3 11l4-4 4 2 3-2 7 5-4 4"/><path d="M7 7l-4 4 6 6 2-1 2 2 4-3"/>',
  contact:'<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="10" cy="11" r="2.5"/><path d="M6.5 16.5c.7-1.8 2-2.6 3.5-2.6s2.8.8 3.5 2.6M15.5 10h2.5M15.5 13h2.5"/>',
+ mail:'<rect x="3" y="5.5" width="18" height="13.5" rx="2"/><path d="M3.5 7l8.5 6.5L20.5 7"/>',
  dot:'<circle cx="12" cy="12" r="4" fill="currentColor"/>'
 };
-var MAP={'🌿':'leaf','🌱':'leaf','🍂':'leaf','💐':'leaf','📋':'clip','☁':'cloud','📖':'book','📒':'book','📘':'book','🙏':'heart','🌙':'moon','💬':'chat','✍':'pen','📝':'pen','📂':'folder','🔍':'search','📞':'call','🎯':'target','📌':'pin','⚙':'gear','🎂':'gift','🎁':'gift','🤝':'link','⚓':'anchor','🕯':'candle','🟡':'dot','👤':'user','🌏':'globe','🎵':'music','✋':'hand','🗑':'trash','🔄':'refresh','💾':'save','📇':'contact','📄':'file','📤':'up','📥':'down','📅':'cal'};
+var MAP={'🌿':'leaf','🌱':'leaf','🍂':'leaf','💐':'leaf','📋':'clip','☁':'cloud','📖':'book','📒':'book','📘':'book','🙏':'heart','🌙':'moon','💬':'chat','✍':'pen','📝':'pen','📂':'folder','🔍':'search','📞':'call','🎯':'target','📌':'pin','⚙':'gear','🎂':'gift','🎁':'gift','🤝':'link','⚓':'anchor','🕯':'candle','🟡':'dot','👤':'user','🌏':'globe','🎵':'music','✋':'hand','🗑':'trash','🔄':'refresh','💾':'save','📇':'contact','📄':'file','📤':'up','📥':'down','📅':'cal','💌':'mail'};
 var DROP=/(🎉|✨|👉|👈|︎|️)\s?/g;
 var keys=Object.keys(MAP).map(function(k){return k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');});
 var RE=new RegExp('('+keys.join('|')+')[\\uFE0E\\uFE0F]?\\s?','g');
